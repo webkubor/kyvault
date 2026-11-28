@@ -173,6 +173,7 @@ async function list(pickDraft = false) {
   }
   const query = el('input');
   query.type = 'search';
+  query.disabled = true;
   const searchKey = pickDraft ? 'pickDraft' : kind;
   query.value = searches.get(searchKey) || '';
   const rows = el('div', kind === 'shares' ? 'wk-list wk-share-list' : 'wk-list');
@@ -223,6 +224,7 @@ async function list(pickDraft = false) {
       if (!live(page) || request !== revision) return;
       entries = latest;
       render();
+      query.disabled = false;
       message(page);
       if (initial && document.activeElement === document.body) query.focus();
     } catch {

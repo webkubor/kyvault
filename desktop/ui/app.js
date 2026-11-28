@@ -596,10 +596,17 @@ onLanguageChanged(() => {
 
 document.addEventListener('keydown', (e) => {
   if (isComposing(e)) return;
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f' && !document.querySelector('dialog[open]') && state.view !== 'settings') {
-    e.preventDefault();
+  if (e.key.toLowerCase() === 'f' && e.metaKey !== e.ctrlKey && !e.shiftKey && !e.altKey
+      && !e.defaultPrevented && !state.locked && !document.querySelector('dialog[open]')) {
     const input = workspaceViews.has(state.view) ? $('#workspace input[type=search]') : $('#search');
-    input?.focus();
+    if (input && !input.matches(':disabled, [readonly]') && !input.closest('[hidden], [inert]')
+        && input.getClientRects().length && getComputedStyle(input).visibility === 'visible') {
+      input.focus();
+      if (document.activeElement === input) {
+        input.select();
+        e.preventDefault();
+      }
+    }
   }
   if (e.key === 'Escape' && state.selectedId && !document.querySelector('dialog[open]')) {
     closeDetail();
