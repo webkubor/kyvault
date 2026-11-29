@@ -327,10 +327,7 @@ enum BrokerCmd {
     Admit {
         /// `ky agent init` 打印的 kyticket-… 文本
         ticket: String,
-        #[arg(
-            long,
-            default_value = "/Users/webkubor/dev/CortexOS/registry/fleet-hosts.json"
-        )]
+        #[arg(long)]
         fleet: std::path::PathBuf,
         #[arg(long = "allow-ref", required = true)]
         refs: Vec<String>,
@@ -340,14 +337,11 @@ enum BrokerCmd {
         #[arg(long)]
         install: Option<std::path::PathBuf>,
     },
-    /// 从 cs 舰队台账领养一台已登记主机：身份取台账，只补公钥与逐条授权
+    /// 从设备台账领养一台已登记主机：身份取台账，只补公钥与逐条授权
     Adopt {
         host_id: String,
-        /// cs 的 registry/fleet-hosts.json
-        #[arg(
-            long,
-            default_value = "/Users/webkubor/dev/CortexOS/registry/fleet-hosts.json"
-        )]
+        /// 指定的设备台账
+        #[arg(long)]
         fleet: std::path::PathBuf,
         #[arg(long)]
         pubkey: std::path::PathBuf,
@@ -2290,7 +2284,7 @@ fn run() -> Result<()> {
                 println!("设备私钥：{}（0600，只在本机）", key.display());
                 println!("\n把下面整行复制到存库那台机器上批准：\n\n{ticket}\n");
                 println!("在那台机器上执行：");
-                println!("  kyvault broker admit '{ticket}' --allow-ref secret://<平台>/<名字> --ttl-hours 24");
+                println!("  kyvault broker admit '{ticket}' --fleet <fleet.json> --allow-ref secret://<平台>/<名字> --ttl-hours 24");
                 println!("\n批准后日常用法（不需要再带 host/device 之外的参数）：");
                 println!("  kyvault broker run --host <vault反代或别名> --expect-device {host} \\");
                 println!("    --env TOKEN=secret://<平台>/<名字> -- <命令>");

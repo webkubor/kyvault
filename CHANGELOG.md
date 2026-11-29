@@ -208,8 +208,8 @@ Ky 启动时会检查更新。发现新版后，点击窗口里的版本提示�
 
 目标：服务器 Agent 只取当前任务获准的凭据，不拿整库 master key，也不需要把主密码复制到每台机器。
 
-- **`ky agent init` + `ky broker admit`**：服务器侧只生成自己的 key 并打印一张 `kyticket-…`（不含任何凭据）；vault host 侧一条命令验票、按设备 ID 回查 cs 台账、登记精确授权、把 forced-command 行写进 authorized_keys（写前备份、同设备不重复追加）。重复 admit = 续期/改授权，不报错也不堆行。两台机器各一条命令即可接入。
-- **`ky broker adopt <host-id>`**：设备身份不再手填，直接从 CortexOS 舰队台账（`registry/fleet-hosts.json`）读 id / public_ip / agent_id；kyvault 只补公钥指纹与逐条凭据授权。台账缺 IP 时拒绝领养（不退化成任意来源）；同一公网 IP 上的其他主机只提示不合并身份（实际台账里 gigi 与 xiaomei 同 IP，按 IP 授权等于按机器授权）。决策记录见 `docs/decisions/2026-10-22-broker-ownership.md`。
+- **`ky agent init` + `ky broker admit`**：服务器侧只生成自己的 key 并打印一张 `kyticket-…`（不含任何凭据）；vault host 侧一条命令验票、按设备 ID 回查 设备台账、登记精确授权、把 forced-command 行写进 authorized_keys（写前备份、同设备不重复追加）。重复 admit = 续期/改授权，不报错也不堆行。两台机器各一条命令即可接入。
+- **`ky broker adopt <host-id>`**：设备身份不再手填，直接从 设备台账（`registry/fleet-hosts.json`）读 id / public_ip / agent_id；kyvault 只补公钥指纹与逐条凭据授权。台账缺 IP 时拒绝领养（不退化成任意来源）；同一公网 IP 上的其他主机只提示不合并身份（实际台账里 gigi 与 xiaomei 同 IP，按 IP 授权等于按机器授权）。决策记录见 `docs/decisions/2026-10-22-broker-ownership.md`。
 - **`ky broker register|list|status|revoke|authorized-key`**：本地管理员审批设备 SSH 公钥、来源 IP/CIDR、精确 ref 与有效期，生成带 `restrict,from=...,command=...` 的 authorized_keys 行供人工审阅安装。
 - **`ky broker serve`**：只能作为 sshd fixed command 运行；从 `SSH_CONNECTION` 取实际对端 IP，校验设备状态、CIDR、精确 ref、期限与撤销。
 - **精确到叶子**：拒绝 `secret://server/<host>` 这类聚合 ref，避免一次授权读出该主机全部字段；也拒绝 cli 聚合。
@@ -589,7 +589,7 @@ API密钥管理 不存在 → #5 · 密钥管理 #10 → #6 · token管理 不�
 
 `tests/interop.rs` 真的起 python3 做双向对照，两套格式各测一遍（Python 加密 → Rust 解得开；Rust 加密 → Python 解得开），再加一条「两套 key 派生不可互换」防止有人图省事把两个函数合并。
 
-实测：读真实 D1 库 162 条、字段名与 CortexOS Go 端完全对齐；同一条密钥两边解密结果 sha256 前 16 位一致、长度一致。
+实测：读真实 D1 库 162 条、字段名与 Go 端完全对齐；同一条密钥两边解密结果 sha256 前 16 位一致、长度一致。
 
 ### ✅ 已实现
 `init` / `get` / `set`（含 `-` 从 stdin 读，密钥不进 argv）/ `delete` / `annotate` / `list --json` / `platforms` / `run` / `alias` / `account` / `key` / `platform`。

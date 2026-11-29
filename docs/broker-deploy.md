@@ -62,16 +62,16 @@ kyvault agent init --id vex
 
 它打印一张 `kyticket-…` 和一串下一步命令。把票复制走。
 
-**vault host 上**（身份从 cs 台账自动带出，不用手填 IP）：
+**vault host 上**（身份从 设备台账自动带出，不用手填 IP）：
 
 ```bash
-kyvault broker admit 'kyticket-…' \
+kyvault broker admit 'kyticket-…' --fleet ./fleet-hosts.json \
   --allow-ref secret://github/deploy \
   --ttl-hours 24 \
   --install ~kybroker/.ssh/authorized_keys
 ```
 
-`admit` 做了四件事：验票 → 按设备 ID 查 cs 台账（`fleet-hosts.json`）核对这台机确实登记过 → 登记授权（IP 从台账 `public_ip` 取，收敛 `/32`）→ 把 forced-command 行写进 authorized_keys（写前备份，同设备不重复追加）。
+`admit` 做了四件事：验票 → 按设备 ID 查 设备台账（`fleet-hosts.json`）核对这台机确实登记过 → 登记授权（IP 从台账 `public_ip` 取，收敛 `/32`）→ 把 forced-command 行写进 authorized_keys（写前备份，同设备不重复追加）。
 
 - 重复 `admit` = 续期/改授权，不会报错也不会堆出第二行；要停用请显式 `revoke`。
 - 每台设备一把独立 key；复用同一把会被拒。

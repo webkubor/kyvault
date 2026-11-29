@@ -3,7 +3,7 @@
 - **对象**：`docs/proposals/2026-09-19-gitlab-backend-replaces-d1.md`（v2 修订版）
 - **Reviewer**：Codex（`codex exec --sandbox read-only`，独立 child session，67k tokens）
 - **日期**：2026-09-19
-- **方式**：静态审查；读了 v1 review、v2 修订、`store.rs`/`main.rs`/`doctor.rs` 的完整 diff；额外跑了 `cs brief / cs flow / cs rule security_boundary / cs rule coding_conventions` 把 kyvault 放回 CortexOS 治理框架
+- **方式**：静态审查；读了 v1 review、v2 修订、`store.rs`/`main.rs`/`doctor.rs` 的完整 diff
 
 ## Verdict
 
@@ -158,18 +158,6 @@ pat 值"。团队成员按方案会获得同源 master key，能解密值。**�
 6. **P1，回滚承诺缺失数据语义**：停止双写后 D1 会落后；"立刻切回"可能丢失更新
    或恢复已删除的旧凭据，不能仅靠保留旧库兑现
 
-## CortexOS 治理层关注
-
-Codex 在做 v2 review 时跑了 `cs rule security_boundary / coding_conventions / flow`，
-把 kyvault 放回 CortexOS 治理框架：
-
-- **`cs rule security_boundary` §1** 明确写"密钥真源：D1 `secret_vault`"—— D1 是
-  CortexOS 当前的密钥真源，不是 kyvault 项目的"我决定撤就撤"的事
-- 修订方案里"撤 D1 后端"的措辞需要更克制：**kyvault 是给 CortexOS 提供 D1 适配
-  器的工具之一**，撤 kyvault 的 D1 适配器不等于撤 CortexOS 的 D1 真源
-- 真正需要走的是：**CortexOS 治理层增加 GitLab 作为可接受密钥真源**，
-  `security_boundary` 改写"密钥真源：D1 `secret_vault` 或 GitLab 私有仓"，
-  kyvault 提供新后端 + 提供迁移工具，CS 大脑按需切换
 
 ## Commit 拆分建议
 

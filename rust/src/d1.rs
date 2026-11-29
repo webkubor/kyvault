@@ -1,4 +1,4 @@
-//! Cloudflare D1 后端 —— 与 CortexOS 的 Go 端（pkg/infra/secretvault）和 Python 版
+//! Cloudflare D1 后端 —— 与 Go 端和 Python 版
 //! 共用同一张 secret_vault 表、同一套 wire format，密文互相可读、零迁移。
 //!
 //! 这里**没有 curl 兜底**，而 Python 版必须有。那段兜底存在的理由是一类真实故障：

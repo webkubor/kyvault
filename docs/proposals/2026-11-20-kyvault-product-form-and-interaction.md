@@ -398,7 +398,7 @@ all-in-one 缺的不是重写，而是**把导入这一个动作做成一等公�
 | **L2 强** | L1 + 解锁需二次确认（Touch ID / 钥匙串 ACL） | 每次解锁一次 | 共享机器 / 团队场景 |
 | **L3 极致** | Secure Enclave 签名解锁（用设备私钥签名挑战，门禁放行 master key 派生），broker 场景复用 `broker.rs` 已有的设备公钥与 IP 白名单机制 | 解锁需设备在场 | 高价值库 / 远程 agent |
 
-**兼容性硬约束（[事实]）**：`crypto.rs` 的注释明确写着两套 wire format 必须与 Python 版和 CortexOS Go 端**字节级兼容**。
+**兼容性硬约束（[事实]）**：`crypto.rs` 的注释明确写着两套 wire format 必须与 Python 版和 Go 端**字节级兼容**。
 所以改造方向必须是**只换 master key 的存放与开锁方式，不动 AES-256-GCM 的密文布局**——
 即 `KEYRING_MASTER_KEY` 仍可由 OS 钥匙串在运行时喂进来，密文一条都不用重写。
 这一点是幸运的：L1 改造是**纯钥匙管理改造**，不涉及数据迁移。

@@ -40,4 +40,4 @@ cp "$D/.keyring"/{master.key,secrets.json} rust/tests/fixtures/
 ```
 
 Python 实现删掉之后就没法这样再生成了 —— 那时要扩充，就用 Rust 自己写一份、
-再由**当时**的 Go 端（CortexOS `pkg/infra/secretvault`）交叉验证。
+再由**当时**的 Go 端交叉验证。

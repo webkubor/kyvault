@@ -290,9 +290,9 @@ pub fn register(store: &Store, mut device: Device, ttl_hours: u64) -> Result<Dev
     Ok(device)
 }
 
-/// 从 CortexOS 舰队台账「领养」一台已登记的机器。
+/// 从 设备台账「领养」一台已登记的机器。
 ///
-/// 设备身份的唯一真源是 cs 的 `registry/fleet-hosts.json`（id / public_ip /
+/// 设备身份的唯一真源是 管理员提供的台账（id / public_ip /
 /// agent_id），kyvault 不另存一份 —— 两份设备表必然漂移，而漂移的那一份
 /// 往往是安全策略。这里只补 kyvault 独有的东西：公钥指纹与逐条 ref 授权。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -310,12 +310,8 @@ pub struct FleetHost {
 
 /// 解析舰队台账。只认 `servers` 数组；结构不对就报错，不猜。
 pub fn load_fleet(path: &Path) -> Result<Vec<FleetHost>> {
-    let text = fs::read_to_string(path).with_context(|| {
-        format!(
-            "读不到舰队台账 {}（cs 的 registry/fleet-hosts.json）",
-            path.display()
-        )
-    })?;
+    let text = fs::read_to_string(path)
+        .with_context(|| format!("读不到舰队台账 {}（指定的设备台账）", path.display()))?;
     let value: serde_json::Value = serde_json::from_str(&text).context("舰队台账不是合法 JSON")?;
     let servers = value
         .get("servers")
@@ -383,7 +379,7 @@ pub fn adopt(
     let host = fleet
         .iter()
         .find(|h| h.id == host_id)
-        .ok_or_else(|| anyhow!("舰队台账里没有 {host_id}（先 cs server list 确认 id）"))?;
+        .ok_or_else(|| anyhow!("舰队台账里没有 {host_id}（请核对设备 ID）"))?;
     if host.public_ip.is_empty() {
         bail!("{host_id} 在台账里没有 public_ip，无法建立网络门禁；请先补台账再领养");
     }

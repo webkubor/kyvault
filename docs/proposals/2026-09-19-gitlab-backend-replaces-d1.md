@@ -17,7 +17,7 @@ v1 文档保留在此不动，便于审计追踪。Codex v1 review 的 5 条 P0/
 | D1 三件套边界（个人 / 团队库） | 未明确 | ⏳ 计划 v2.3，区分 `~/.keyring`（personal）+ `~/.keyring-team`（team） |
 | 团队初始化两条流程 | 一句话带过 | ⏳ 计划 v2.3，`gitlab setup` 区分「首次建库 / 加入已有」 |
 | 一次性迁移脚本 | 留给用户 | ⏳ 计划 v2.4（迁移 D1 → file 团队库） |
-| visibility / 越权 404 退役 | 直接退役 | ⏸️ 待 CortexOS 维护者对齐（决策点 6） |
+| visibility / 越权 404 退役 | 直接退役 | ⏸️ 待 下游服务 维护者对齐（决策点 6） |
 | "git log 自带审计"承诺 | 自带 | 🔧 收窄：仅 push 后的提交历史 |
 | GitLab 仓库存"加密密文" | 全部加密 | 🔧 收窄：secret 值加密，名称 / 结构 / 部分元数据可见 |
 | 时间表一致性 | doctor 弃用分散到 v2.3 / v2.4 | 🔧 统一到 v2.4 |
@@ -56,19 +56,19 @@ Codex 抓到的核心 bug：`store.rs` 旧 `load()` 把"读不出来"和"JSON �
 - CLI 烟雾测试：注入冲突标记后 `set` / `list` 都退出码 1，错误消息清晰
 - 真实 `~/.keyring`（6 条记录）：`doctor` + `list` 完全兼容
 
-### P0-2：visibility / 越权 404 退役 —— **待 CortexOS 协调**
+### P0-2：visibility / 越权 404 退役 —— **待 下游服务 协调**
 
 Codex 抓到的事实：kyvault `d1.rs:180` 直接按 ID 查询密文，**没有 identity / visibility
-判据**；`SKILL.md` 承诺的"越权 404、远程禁写、本机放行"实际在 CortexOS 服务端做的，
+判据**；`SKILL.md` 承诺的"越权 404、远程禁写、本机放行"实际在 下游服务 服务端做的，
 不在 kyvault。删除 Rust D1 模块**不等于**退役授权边界。
 
 **修订：**
 
 - v2.6 删除 D1 后端代码的硬时间表取消
 - 改成"v2.6 = 最早候选移除版本"，**删除门槛**：
-  1. CortexOS 维护者确认 GitLab 后端下还能不能保持 visibility
-  2. 如不能，CortexOS 在 GitLab 共享密钥库上跑出可演示的"应用层 ACL"
-  3. CS 大脑在 GitLab 后端下跑通完整回归测试
+  1. 下游服务 维护者确认 GitLab 后端下还能不能保持 visibility
+  2. 如不能，下游服务 在 GitLab 共享密钥库上跑出可演示的"应用层 ACL"
+  3. 下游服务在 GitLab 后端下跑通完整回归测试
   4. 准备回滚方案（万一 GitLab 出问题立刻切回 D1）
 
 ### P0-3：vault 级跨进程锁 —— **计划 v2.3**
@@ -120,11 +120,11 @@ git 协议 fast-forward 也不会发现（数据丢在 commit 之前）。
   未承接字段，让用户决定
 - **不做长期双写，禁止"边迁边写"**：迁移期间冻结源，迁移完成切换
 
-### 决策点 6（D1 退役与 CortexOS 对齐）补充
+### 决策点 6（D1 退役与 下游服务 对齐）补充
 
 - v2.6 删除 D1 **不是 kyvault 单方面的事** —— 涉及 Rust CLI 适配器、
-  CortexOS Go D1 客户端、数据库表、服务端权限层四块
-- 待发送一份对齐 message 给 CortexOS 维护者（见 todo C）
+  Go D1 客户端、数据库表、服务端权限层四块
+- 待发送一份对齐 message 给 下游服务 维护者（见 todo C）
 - 在对齐回复回来之前，**不做**任何 D1 删除 / 退役文档的硬编码
 
 ### 设计漏洞 1：D1 三件套会泄漏到团队库
@@ -171,7 +171,7 @@ kyvault 当前（v2.2.0）有两条后端路径：
 | 后端 | 存储 | master.key | 适用 |
 |---|---|---|---|
 | `file`（默认） | 本机 `~/.keyring/secrets.json` | 本机 `~/.keyring/master.key` | 单机 |
-| `d1`（`KYVAULT_BACKEND=d1`） | Cloudflare D1 `secret_vault` 表 | D1 `site_config.secret_vault_master_key` | CS 大脑 / 多 agent 边界 |
+| `d1`（`KYVAULT_BACKEND=d1`） | Cloudflare D1 `secret_vault` 表 | D1 `site_config.secret_vault_master_key` | 下游服务 / 多 agent 边界 |
 
 两个后端 **不在同一个抽象层** —— `Store` 和 `D1` 各有自己的 `set_secret/get_secret/list_secrets`，由 `main.rs::Backend::{get,set,delete,list}` 按 `KYVAULT_BACKEND` 环境变量分发。
 
@@ -180,7 +180,7 @@ kyvault 当前（v2.2.0）有两条后端路径：
 ### 2.1 现实摩擦
 - **D1 学习曲线高** —— Cloudflare 账号 / Workers 上下文 / wrangler / SQL schema，对「想要一个加密密钥管理工具」的开发者不友好
 - **D1 三件套冗余** —— 连 D1 的 CF token 本身就是密钥，被 kyvault 加密存在本地 file 库里做自举（`secret://kyvault/d1-*`），依赖链条绕一圈
-- **file / D1 两套数据不通** —— CS 大脑用 D1，本机 `~/.keyring` 只能看到 file 库的 6 条记录；两边不能互看，造成"我存过了怎么找不到"的真实事故
+- **file / D1 两套数据不通** —— 下游服务用 D1，本机 `~/.keyring` 只能看到 file 库的 6 条记录；两边不能互看，造成"我存过了怎么找不到"的真实事故
 
 ### 2.2 团队协作路径缺失
 - kyvault 是公开开源项目（README 标注 MIT），目标是给"开发者"管理密钥
@@ -188,7 +188,7 @@ kyvault 当前（v2.2.0）有两条后端路径：
 - 团队用户实际期望："git pull 就看见队友改了啥"——这是 GitLab/GitHub 私有仓的心智模型
 
 ### 2.3 多 agent 边界不是主流场景
-- D1 的 `visibility` / `org` / `scopes` / 越权 404 这些是 CortexOS（CS 大脑）的企业级能力
+- D1 的 `visibility` / `org` / `scopes` / 越权 404 这些是 下游服务的企业级能力
 - 单人 / 小团队场景不需要，强行让所有人学这套边界等于抬高入门门槛
 - D1 后端的特殊列（`visibility`, `org`, `scopes`）依赖 D1 SQL schema，迁不到 file 后端
 
@@ -253,7 +253,7 @@ kyvault gitlab status             # 落后几次提交 / 是否有本地未同�
 
 ### 4.5 D1 后端处理
 
-- **代码保留**：`rust/src/d1.rs` 不删，CS 大脑当前生产路径不能立即断
+- **代码保留**：`rust/src/d1.rs` 不删，下游服务当前生产路径不能立即断
 - **文档标注 deprecated**：SKILL.md / README.md / doctor 输出加「D1 维护模式，新部署请走 GitLab」提示
 - **doctor 警告**：检测到 `KYVAULT_BACKEND=d1` 时输出「D1 后端已弃用，建议迁移到 GitLab 后端」
 - **删除时间表**：3 个 minor 版本后（即 v2.6.0 移除）。d1-setup 命令也保留到那时
@@ -283,7 +283,7 @@ kyvault gitlab status             # 落后几次提交 / 是否有本地未同�
 | GitLab 服务故障，团队读不到最新 | 本地 file 仍可读，看不到的是队友改动 |
 | 两个 agent 同时改同一行 secret | pull 拒绝非 fast-forward + rebase 冲突检测（见 4.6） |
 | GitLab 仓库存密文 ≠ 加密硬盘，密文永远在 GitLab 上 | 这是设计取舍：换来"开发者熟悉的心智模型 + 自带审计 git log"。接受这条代价 |
-| D1 后端退役时 CS 大脑生产路径断 | 3 个 minor 周期（v2.3 → v2.6），中间默认 D1 + GitLab 都能跑 |
+| D1 后端退役时 下游服务生产路径断 | 3 个 minor 周期（v2.3 → v2.6），中间默认 D1 + GitLab 都能跑 |
 
 ## 7. 迁移路径
 
@@ -298,9 +298,9 @@ kyvault gitlab status             # 落后几次提交 / 是否有本地未同�
 
 1. **master.key 不入仓** —— 这是安全前提，但意味着团队必须有"带外共享 master.key"的流程。这是技术债还是合理责任划分？
 2. **GitLab 后端不是独立后端，是 file 的远端镜像** —— 但 `main.rs::Backend` 枚举里跟 `File`/`D1` 并列，看起来像是三个独立后端。这种"形态上并列、逻辑上同一个源"的设计会不会误导？
-4. **D1 后端的"visibility / 越权 404"能力退役** —— 等于关掉 CS 大脑的多 agent 边界层。v2.6 之前 CS 大脑怎么过渡？是把 visibility 落到应用层（CortexOS 自己做）还是接受这段窗口期无 visibility？
+4. **D1 后端的"visibility / 越权 404"能力退役** —— 等于关掉 下游服务的多 agent 边界层。v2.6 之前 下游服务怎么过渡？是把 visibility 落到应用层（下游服务 自己做）还是接受这段窗口期无 visibility？
 5. **并发冲突用 git 协议判据（fast-forward / rebase）** —— 这是 git 的能力边界，不是 kyvault 加的。但 kyvault 加了 push 前 pull 这种逻辑后，git 协议还能否撑住"两个 agent 同时改不同 secret"的常见场景？
-6. **不并网 D1 和 GitLab** —— 用户如果两边都有数据，迁不自动两边获。具体后果：CS 大脑当前 GitLab 上没仓库，要新建；现有的 D1 密文如果想迁到 GitLab 后端，要重新走 `set`。这是不是合理的代价？
+6. **不并网 D1 和 GitLab** —— 用户如果两边都有数据，迁不自动两边获。具体后果：下游服务当前 GitLab 上没仓库，要新建；现有的 D1 密文如果想迁到 GitLab 后端，要重新走 `set`。这是不是合理的代价？
 
 ## 9. 参考
 

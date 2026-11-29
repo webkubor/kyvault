@@ -1,4 +1,4 @@
-//! AES-256-GCM 加解密 —— 必须与 Python 版和 CortexOS Go 端字节级兼容。
+//! AES-256-GCM 加解密 —— 必须与 Python 版和 Go 端字节级兼容。
 //!
 //! 这里有**两套 wire format**，别混用，混了就是解不开已有的 141 条密钥：
 //!
@@ -10,7 +10,7 @@
 //! 两边 AAD 都是空。Python 侧 file 后端传 `b""`、D1 后端传 `None`，
 //! 在 AES-GCM 里等价，所以 Rust 这边统一不带 AAD。
 //!
-//! D1 那张 secret_vault 表是和 CortexOS 的 Go 实现（pkg/infra/secretvault）
+//! D1 那张 secret_vault 表是和 Go 实现
 //! 共用的，所以这两套格式都不是内部约定，改任何一处都会让另外两个实现读不出来。
 
 use aes_gcm::aead::{Aead, KeyInit};

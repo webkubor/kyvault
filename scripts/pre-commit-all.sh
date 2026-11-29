@@ -20,8 +20,7 @@
 #
 # ## 为什么只查 fmt
 #
-# 约定是「commit 时只快检，重活挪 CI」（见全局钩子注释与 CortexOS 的
-# cs flow cortexos ⑤）。这里的划分：
+# 约定是「commit 时只快检，重活挪 CI」。这里的划分：
 #   · cargo fmt --check   —— 亚秒级，纯文本比对，**放这里**
 #   · cargo clippy        —— 首次全量编译要几十秒 → CI
 #   · cargo test          —— 更慢 → CI
