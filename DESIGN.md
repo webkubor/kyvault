@@ -87,7 +87,10 @@ macOS chrome: the sidebar reserves 30px at the top for the traffic lights,
 - Private documents display their titles in the list. Opening a document reveals its text and image. Sharing starts from a draft with every paragraph and image unchecked. Preview shows only the selection. The exported file carries the immutable share identifier so returned feedback can find that exact version.
 - These decisions use Apple's [sidebar guidance](https://developer.apple.com/design/human-interface-guidelines/sidebars), W3C's [visible focus guidance](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html) and [interaction motion guidance](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html).
 
-- **Search bar** (Cmd/Ctrl+F): one field with a leading glyph. The earlier
+- **Search bar** (Cmd/Ctrl+F): plain Cmd/Ctrl+F focuses the current list’s
+  available search field and selects its query. Views without one, open dialogs,
+  IME composition and shortcuts with extra modifiers keep native handling.
+  The field has a leading glyph. The earlier
   revision put a "搜索" label inline, a ⌘F hint on the right and a capture
   button in the same row, which read as three competing things.
 - **Collapsible toolbar**: the chevron collapses the view-title region and
