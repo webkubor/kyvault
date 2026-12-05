@@ -8,6 +8,7 @@ on:
       - 'desktop/ui/logo.png'
       - 'docs/assets/ky-logo.png'
       - 'docs/styles.css'
+      - 'docs/sitemap.xml'
       - 'docs/assets/desktop/home-motion.png'
       - 'docs/assets/desktop/vault.png'
       - 'docs/assets/desktop/private.png'
@@ -35,7 +36,7 @@ jobs:
         run: |
           mkdir -p _site/assets/desktop
           cp -L docs/assets/ky-logo.png _site/assets/ky-logo.png
-          cp docs/index.html docs/styles.css _site/
+          cp docs/index.html docs/styles.css docs/sitemap.xml _site/
           cp docs/assets/desktop/{home,home-motion,vault,private,social,card}.png _site/assets/desktop/
           python3 - <<'PYTHON'
           from html.parser import HTMLParser
