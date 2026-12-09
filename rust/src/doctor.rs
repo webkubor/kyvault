@@ -195,7 +195,35 @@ pub fn run() -> Result<()> {
         );
     }
 
-    // ⑤ AI 助手对接
+    // ⑤ 密钥完整性（扫描库内已存 PEM 是否被截断，不输出明文）
+    if let Ok(items) = store.list_secrets() {
+        let mut broken_pems: Vec<(String, usize)> = Vec::new();
+        for m in &items {
+            let ref_uri = m.r#ref();
+            if let Ok(Some(val)) = store.get_secret(&ref_uri) {
+                if crate::model::looks_like_truncated_pem(&val) {
+                    broken_pems.push((ref_uri, val.len()));
+                }
+            }
+        }
+        section("🔑", "密钥完整性");
+        if broken_pems.is_empty() {
+            status_line("PEM 凭据", true, "全部 PEM 头尾与主体完整");
+        } else {
+            status_line(
+                "PEM 凭据",
+                false,
+                &format!("发现 {} 条截断或残缺 PEM", broken_pems.len()),
+            );
+            for (r, len) in &broken_pems {
+                warn_line(&format!(
+                    "{r}（仅 {len} 字节，请用 stdin 重新导入完整 PEM）"
+                ));
+            }
+        }
+    }
+
+    // ⑥ AI 助手对接
     section("🤖", "AI 编码助手对接");
     let home = dirs::home_dir().unwrap_or_default();
     let items: [(&str, PathBuf); 5] = [

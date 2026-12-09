@@ -652,9 +652,7 @@ impl kyvault::credui::Vault for AuditedBackend {
 /// 都至少两行，单行 PEM 一定是截断，不需要用户声明。反过来，真有那种单行的
 /// 东西（某些 CA 给的裸 base64 证书）本来就不该带 `-----BEGIN`。
 fn looks_like_truncated_pem(v: &str) -> bool {
-    let has_begin = v.contains("-----BEGIN ");
-    let has_end = v.contains("-----END ");
-    has_begin != has_end
+    kyvault::model::looks_like_truncated_pem(v)
 }
 
 fn read_value(v: &str, force: bool) -> Result<String> {

@@ -88,6 +88,36 @@ pub fn sha256_hex(v: &str) -> String {
     format!("{:x}", Sha256::digest(v.as_bytes()))
 }
 
+/// 检测 PEM 是否被截断或主体为空（有头无尾、有尾无头、或头尾之间无有效 Base64 主体）。
+pub fn looks_like_truncated_pem(v: &str) -> bool {
+    let has_begin = v.contains("-----BEGIN ");
+    let has_end = v.contains("-----END ");
+    if !has_begin && !has_end {
+        return false;
+    }
+    if has_begin != has_end {
+        return true;
+    }
+    let Some(start) = v.find("-----BEGIN ") else {
+        return true;
+    };
+    let Some(header_end) = v[start..]
+        .find("-----")
+        .and_then(|_| v[start + 11..].find("-----").map(|i| start + 11 + i + 5))
+    else {
+        return true;
+    };
+    let Some(end) = v[header_end..].find("-----END ").map(|i| header_end + i) else {
+        return true;
+    };
+    let body: String = v[header_end..end]
+        .replace("\\n", "")
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .collect();
+    body.is_empty()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -116,6 +146,19 @@ mod tests {
         ] {
             assert!(parse_ref(bad).is_err(), "{bad} 应该被拒");
         }
+    }
+
+    #[test]
+    fn pem_integrity_detects_truncated_and_empty() {
+        assert!(!looks_like_truncated_pem("sk_live_abc123"));
+        assert!(!looks_like_truncated_pem(
+            "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG\n-----END PUBLIC KEY-----"
+        ));
+        assert!(looks_like_truncated_pem("-----BEGIN PUBLIC KEY-----"));
+        assert!(looks_like_truncated_pem("-----END PUBLIC KEY-----"));
+        assert!(looks_like_truncated_pem(
+            "-----BEGIN PUBLIC KEY-----\n-----END PUBLIC KEY-----"
+        ));
     }
 
     #[test]

@@ -194,6 +194,9 @@ fn handle_connection(stream: &mut TcpStream, token: &str, port: u16) -> Result<(
             if let Ok(payload) = serde_json::from_slice::<SetPayload>(&body) {
                 let write_res: Result<(String, String)> = (|| {
                     let uri = format_uri(&payload.platform, &payload.name);
+                    if crate::model::looks_like_truncated_pem(&payload.value) {
+                        anyhow::bail!("明文里有 PEM 的头却没有完整尾行或主体，请粘贴完整 PEM 内容");
+                    }
                     let store = Store::default_location()?;
                     store.set_secret(&uri, &payload.value)?;
                     let kind = payload.kind.as_deref().unwrap_or("API Key");
