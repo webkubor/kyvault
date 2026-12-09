@@ -428,8 +428,8 @@ mod tests {
 
     #[test]
     fn home_relative_normalizes() {
-        let home = std::env::var("HOME").expect("HOME");
-        let p = PathBuf::from(&home).join(".ssh").join("kyvault_store.pub");
+        let home = dirs::home_dir().expect("home dir");
+        let p = home.join(".ssh").join("kyvault_store.pub");
         assert_eq!(home_relative(&p), "~/.ssh/kyvault_store.pub");
     }
 
