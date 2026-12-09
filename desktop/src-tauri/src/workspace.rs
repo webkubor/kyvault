@@ -182,6 +182,7 @@ fn replace(path: &Path, data: &[u8]) -> Result<()> {
 fn with_store<T>(root: &Path, operation: impl FnOnce(&Store) -> Result<T>) -> Result<T> {
     ensure!(fs::symlink_metadata(root)?.is_dir(), "invalid data root");
     let dir = root.join("workspace");
+    #[cfg_attr(not(unix), allow(unused_mut))]
     let mut builder = fs::DirBuilder::new();
     #[cfg(unix)]
     {
