@@ -45,3 +45,31 @@ jobs:
           codesign --verify --deep --strict "$app"
           codesign --display --xml --entitlements - "$app" > "$RUNNER_TEMP/ky-entitlements.plist"
           test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.device.audio-input' "$RUNNER_TEMP/ky-entitlements.plist")" = true
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            rust
+            desktop/src-tauri
+      - run: npm ci && npm run check
+        working-directory: desktop
+      - run: cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
+        working-directory: desktop/src-tauri
+      - run: cargo test --all-features
+        working-directory: rust
+      - name: Bundle NSIS installer (smoke build, no updater signing)
+        run: >-
+          npm run build -- --bundles nsis --config '{"bundle":{"createUpdaterArtifacts":false}}'
+        working-directory: desktop
