@@ -42,3 +42,16 @@ if (![pkg.version, config.version, crateVersion].every(version => version && ver
   throw new Error('Update the bundled release notes to match the desktop package, Tauri and Rust versions.');
 }
 console.log('Bundled release notes match desktop v' + notesVersion);
+
+// A token that no stylesheet defines keeps its dark fallback, so the light theme
+// lost every command palette label. Component sheets must only use defined tokens.
+const sheets = (await readdir(ui)).filter((f) => f.endsWith(".css"));
+const sheetText = await Promise.all(sheets.map((f) => readFile(join(ui, f), "utf8")));
+const defined = new Set(sheetText.flatMap((text) => [...text.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1])));
+const missing = sheets.flatMap((file, i) => (file === "styles.css" ? [] :
+  [...new Set([...sheetText[i].matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1]))]
+    .filter((token) => !defined.has(token)).map((token) => `${file}: ${token}`)));
+if (missing.length) {
+  throw new Error(`No stylesheet defines these design tokens: ${missing.join(", ")}`);
+}
+console.log(`${sheets.length} stylesheets only use defined design tokens`);
