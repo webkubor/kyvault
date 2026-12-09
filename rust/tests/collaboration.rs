@@ -31,6 +31,26 @@ fn send(mut command: Command, input: &str) -> Output {
 }
 
 #[test]
+fn get_writes_plaintext_only_to_stdout() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+    let reference = "secret://test/get-output";
+    let fixture = "dummy-get-value";
+    for args in [&["init", "--no-git"][..], &["set", reference, fixture]] {
+        assert!(ky(root, args).output().unwrap().status.success());
+    }
+
+    // Capture both streams directly to avoid shell-specific redirection behavior.
+    let out = ky(root, &["get", reference]).output().unwrap();
+    assert!(out.status.success());
+    assert_eq!(out.stdout, format!("{fixture}\n").as_bytes());
+    assert!(
+        !String::from_utf8_lossy(&out.stderr).contains(fixture),
+        "get leaked plaintext to stderr"
+    );
+}
+
+#[test]
 fn legacy_setup_is_blocked_before_creating_any_files() {
     let directory = tempfile::tempdir().unwrap();
     let root = directory.path().join("not-created");
