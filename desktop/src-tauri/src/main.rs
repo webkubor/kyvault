@@ -49,8 +49,16 @@ fn main() {
             }
             show(app)
         }))
+        .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .setup(|app| {
+            // 官网的「打开 Ky」走 ky:// 链接。链接只用来把窗口叫到前面：
+            // 里面的路径和参数一律不读，网页不能借它在密码库里触发任何动作。
+            {
+                use tauri_plugin_deep_link::DeepLinkExt;
+                let handle = app.handle().clone();
+                app.deep_link().on_open_url(move |_| show(&handle));
+            }
             let data_root = std::env::var_os("KY_DESKTOP_DATA_DIR")
                 .map(std::path::PathBuf::from)
                 .unwrap_or(app.path().app_local_data_dir()?);
