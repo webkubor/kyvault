@@ -368,8 +368,7 @@ pub enum PushOutcome {
 /// 第一次就是这么断的。而 shell 里 `~` 默认会被 bash 展开后才传给程序，
 /// 工具收到的一直是绝对路径，所以必须在工具这侧归一。
 pub fn home_relative(p: &Path) -> String {
-    if let Some(home) = std::env::var_os("HOME") {
-        let home = PathBuf::from(home);
+    if let Some(home) = dirs::home_dir() {
         if let Ok(rel) = p.strip_prefix(&home) {
             let s = rel.to_string_lossy().replace('\\', "/");
             return format!("~/{s}");

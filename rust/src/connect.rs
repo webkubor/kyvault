@@ -208,7 +208,10 @@ pub fn run() -> Result<()> {
         println!("  · Hermes：没有 ~/.hermes，跳过");
     }
 
-    // ⑤ 当前目录是项目 → 注入局部规则
+    // ⑤ 可扩展 Agent 声明（~/.config/kyvault/agents.d/*.json）
+    connect_custom_agents(&home)?;
+
+    // ⑥ 当前目录是项目 → 注入局部规则
     let cwd = std::env::current_dir()?;
     let is_project = ["/.git", "/package.json", "/pyproject.toml", "/Cargo.toml"]
         .iter()
@@ -237,6 +240,62 @@ pub fn run() -> Result<()> {
     }
 
     println!("\n✅ 连接完成。跑 kyvault doctor 复查对接状态。");
+    Ok(())
+}
+
+fn expand_home(home: &Path, raw: &str) -> PathBuf {
+    if let Some(rest) = raw.strip_prefix("~/") {
+        home.join(rest)
+    } else {
+        PathBuf::from(raw)
+    }
+}
+
+fn connect_custom_agents(home: &Path) -> Result<()> {
+    let dropin = home.join(".config/kyvault/agents.d");
+    if !dropin.is_dir() {
+        return Ok(());
+    }
+    let mut files: Vec<PathBuf> = fs::read_dir(&dropin)?
+        .filter_map(|e| e.ok().map(|x| x.path()))
+        .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("json"))
+        .collect();
+    files.sort();
+    for file in files {
+        let Ok(raw) = fs::read_to_string(&file) else {
+            continue;
+        };
+        let Ok(spec) = serde_json::from_str::<serde_json::Value>(&raw) else {
+            continue;
+        };
+        let Some(rules_file) = spec.get("rules_file").and_then(|v| v.as_str()) else {
+            continue;
+        };
+        let label = spec
+            .get("label")
+            .and_then(|v| v.as_str())
+            .or_else(|| spec.get("id").and_then(|v| v.as_str()))
+            .unwrap_or("custom-agent");
+        let dir_ok = spec
+            .get("dir")
+            .and_then(|v| v.as_str())
+            .map(|d| expand_home(home, d).exists())
+            .unwrap_or(true);
+        if !dir_ok {
+            continue;
+        }
+        let target = expand_home(home, rules_file);
+        let mode = spec
+            .get("mode")
+            .and_then(|v| v.as_str())
+            .unwrap_or("upsert_block");
+        let outcome = if mode == "write_whole" {
+            write_whole(&target, SKILL_MD)?
+        } else {
+            upsert_block(&target, RULE_MD)?
+        };
+        report(label, &target, outcome);
+    }
     Ok(())
 }
 
@@ -292,6 +351,24 @@ mod tests {
         );
         assert!(t.contains("新的第二条"), "新版本要写进去");
         assert_eq!(t.matches(BEGIN).count(), 1);
+    }
+
+    #[test]
+    fn custom_agents_dropin_writes_when_dir_exists() {
+        let d = tempfile::tempdir().unwrap();
+        let home = d.path();
+        let dropin = home.join(".config/kyvault/agents.d");
+        fs::create_dir_all(&dropin).unwrap();
+        fs::create_dir_all(home.join(".myagent")).unwrap();
+        fs::write(
+            dropin.join("myagent.json"),
+            r#"{"id":"myagent","label":"MyAgent","dir":"~/.myagent","rules_file":"~/.myagent/instructions.md"}"#,
+        )
+        .unwrap();
+
+        connect_custom_agents(home).unwrap();
+        let out = fs::read_to_string(home.join(".myagent/instructions.md")).unwrap();
+        assert!(out.contains("kyvault:begin"));
     }
 
     #[test]

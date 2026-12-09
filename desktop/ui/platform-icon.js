@@ -22,6 +22,19 @@ const aliases = new Map([
 ]);
 const raster = new Set(['amap', 'feishu', 'stripe', 'bitiful']);
 const monochrome = new Set(['anthropic', 'apple', 'github', 'google', 'openai', 'threads', 'tiktok', 'x']);
+const customIcons = new Map();
+
+export function registerPlatformIcons(entries = []) {
+  for (const item of entries) {
+    if (!item || !item.id || !item.src) continue;
+    const id = String(item.id).trim().toLowerCase();
+    customIcons.set(id, String(item.src));
+    for (const alias of item.aliases || []) {
+      const a = String(alias || '').trim().toLowerCase();
+      if (a) aliases.set(a, id);
+    }
+  }
+}
 
 const brands = [
   ['stripe', /(?:^|[^a-z0-9])stripe(?:$|[^a-z0-9])/i],
@@ -31,7 +44,7 @@ export function credentialSymbol(entry) {
   const id = String(entry.platform || '').trim().toLowerCase();
   const bank = /^(bank|banking|银行)$/.test(id);
   const direct = aliases.get(id) || id;
-  if (!bank && symbols.has(direct)) return direct;
+  if (!bank && (customIcons.has(direct) || symbols.has(direct))) return direct;
   const hints = [id, entry.name, entry.reference, ...(entry.aliases || [])].filter(Boolean).join(' ');
   const identified = identifyBank(bank ? hints : id);
   if (identified) return identified;
@@ -48,9 +61,13 @@ export function platformMark(id) {
   const mark = document.createElement('span');
   mark.className = 'platform-mark';
   mark.setAttribute('aria-hidden', 'true');
-  if (symbols.has(symbol) || bankNames.has(symbol)) {
+  if (customIcons.has(symbol) || symbols.has(symbol) || bankNames.has(symbol)) {
     const image = document.createElement('img');
-    image.src = bankNames.has(symbol) ? new URL(`./icons/banks/${symbol}.svg`, import.meta.url).href : new URL(`./icons/platforms/${symbol}.${raster.has(symbol) ? 'png' : 'svg'}`, import.meta.url).href;
+    image.src = customIcons.has(symbol)
+      ? customIcons.get(symbol)
+      : bankNames.has(symbol)
+        ? new URL(`./icons/banks/${symbol}.svg`, import.meta.url).href
+        : new URL(`./icons/platforms/${symbol}.${raster.has(symbol) ? 'png' : 'svg'}`, import.meta.url).href;
     image.alt = '';
     image.draggable = false;
     if (monochrome.has(symbol)) image.className = 'mono-mark';
