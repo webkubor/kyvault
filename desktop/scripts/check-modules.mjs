@@ -5,10 +5,11 @@ import { readdir, readFile, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFile } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
 const run = promisify(execFile);
-const ui = new URL("../ui/", import.meta.url).pathname;
+const ui = fileURLToPath(new URL("../ui/", import.meta.url));
 const dir = await mkdtemp(join(tmpdir(), "ky-modules-"));
 const files = (await readdir(ui)).filter((f) => f.endsWith(".js"));
 let failed = 0;
