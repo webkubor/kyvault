@@ -32,7 +32,7 @@ jobs:
         working-directory: desktop
       - run: cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
         working-directory: desktop/src-tauri
-      - run: cargo test --lib --all-features
+      - run: cargo test --all-features
         working-directory: rust
       - name: Bundle app (smoke build, no updater signing)
         run: >-
