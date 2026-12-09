@@ -1,11 +1,11 @@
 {
-  "version": "0.3.9",
-  "notes": "按 ⌘K 打开命令面板；ky:// 链接把窗口叫到前面；DeepSeek 图标与 ⌘F 接管修复。",
-  "pub_date": "2026-12-09T13:44:43Z",
+  "version": "0.3.10",
+  "notes": "速记与菜单栏「最近复制」随时可用，剪贴板采集不再被遮挡中断。",
+  "pub_date": "2026-12-09T14:14:57Z",
   "platforms": {
     "darwin-aarch64": {
-      "signature": "ZFc1MGNuVnpkR1ZrSUdOdmJXMWxiblE2SUhOcFoyNWhkSFZ5WlNCbWNtOXRJSFJoZFhKcElITmxZM0psZENCclpYa0tVbFZVT1hSblpFbHRlRWhTYlRoeWRWazFhbmw2TWpSdGRDOVdOV1pKVlc5aWFUQXhlWFJCTjA1MVZDc3hhVU5xVkM5QldtZzFMemhwVjFNMmNHOHdXV2QyUVUxdFNsVnhaSGhEWXpORWVIQkJPR05xUmxWRlRHZDBPSE5yYVRreVVsRkZQUXAwY25WemRHVmtJR052YlcxbGJuUTZJSFJwYldWemRHRnRjRG94TnprMk9ESXpOakUwQ1dacGJHVTZTM2t1WVhCd0xuUmhjaTVuZWdsMlpYSnphVzl1T2pBdU15NDVDbmR6UjNaSlMxSlRZVkk1YW1GV2NIb3pXbUp5UTJSQmFYbHVTa000TW1wS1psVlRUemxKVkZkdGJYcHhRakIwYVhWa01VMXZaU3QwT0V0YVVXVnBRV1l2Y25BMWVtUnpkakJFUnpWTFdtcDFaMnRQV2tGQlBUMEs=",
-      "url": "https://github.com/webkubor/kyvault/releases/download/desktop-v0.3.9/Ky.app.tar.gz"
+      "signature": "ZFc1MGNuVnpkR1ZrSUdOdmJXMWxiblE2SUhOcFoyNWhkSFZ5WlNCbWNtOXRJSFJoZFhKcElITmxZM0psZENCclpYa0tVbFZVT1hSblpFbHRlRWhTYlRsNlRuVkpMMDVRVVVKVGNIYzBTakUyTkZoMGIwUktRa3RaYVZweE1XdHBMM1JrUkdwUmJuSXJTV2hhVEhocVNFZHFObWd2UTJ0clNFaDBha05SSzB4MGEyczVWekZaY2pkWldYcEpibEp0UXpOMFFtZFJQUXAwY25WemRHVmtJR052YlcxbGJuUTZJSFJwYldWemRHRnRjRG94TnprMk9ESTFOalUwQ1dacGJHVTZTM2t1WVhCd0xuUmhjaTVuZWdsMlpYSnphVzl1T2pBdU15NHhNQXAwWkdsR04zcEhaVk14TVhWeFFtOVVWMWhCZFdKbk4zVXpSVkJoYkZOelkxbFdTREZtVGtwSmJETjBlamhTYW1SV1pqTkpka3M1V25SbVkxVXhVaTgzSzJ4TEszTlNhR051U0drdlQyUmpOM1pYZFRoRWR6MDlDZz09",
+      "url": "https://github.com/webkubor/kyvault/releases/download/desktop-v0.3.10/Ky.app.tar.gz"
     }
   }
 }
