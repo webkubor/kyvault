@@ -5,6 +5,12 @@ use std::time::{Duration, Instant};
 
 #[test]
 fn helper_respects_opt_out_and_network_policy_without_output() {
+    // Warm up binary once so macOS first-launch dyld/XProtect scan does not skew opt-out timing.
+    let _ = Command::new(env!("CARGO_BIN_EXE_kyvault"))
+        .arg("--internal-usage-report")
+        .env_clear()
+        .env("KYVAULT_NO_TELEMETRY", "1")
+        .output();
     for (key, value) in [
         ("DO_NOT_TRACK", "1"),
         ("DNT", "true"),
