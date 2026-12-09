@@ -10,7 +10,7 @@ function identifyBank(text) {
 const symbols = new Set([
   'bank', 'website', 'stripe', 'bitiful',
   'alipay', 'alibabacloud', 'amap', 'anthropic', 'apple', 'cloudflare', 'discord',
-  'bilibili', 'bluesky', 'douban', 'facebook', 'instagram', 'linkedin', 'mastodon',
+  'bilibili', 'bluesky', 'deepseek', 'douban', 'facebook', 'instagram', 'linkedin', 'mastodon',
   'sinaweibo', 'threads', 'tiktok', 'xiaohongshu', 'youtube',
   'feishu', 'github', 'gitlab', 'google', 'openai', 'telegram', 'wechat', 'x',
 ]);
@@ -18,7 +18,7 @@ const aliases = new Map([
   ['twitter', 'x'], ['weibo', 'sinaweibo'], ['微博', 'sinaweibo'], ['小红书', 'xiaohongshu'],
   ['豆瓣', 'douban'], ['哔哩哔哩', 'bilibili'], ['领英', 'linkedin'], ['推特', 'x'],
   ['aliyun', 'alibabacloud'], ['阿里云', 'alibabacloud'], ['支付宝', 'alipay'],
-  ['高德地图', 'amap'], ['飞书', 'feishu'], ['苹果', 'apple'], ['微信', 'wechat'],
+  ['高德地图', 'amap'], ['飞书', 'feishu'], ['苹果', 'apple'], ['微信', 'wechat'], ['dsh', 'deepseek'],
 ]);
 const raster = new Set(['amap', 'feishu', 'stripe', 'bitiful']);
 const monochrome = new Set(['anthropic', 'apple', 'github', 'google', 'openai', 'threads', 'tiktok', 'x']);

@@ -169,6 +169,19 @@ pub fn run() -> Result<()> {
         println!("  · Codex：没有 ~/.codex，跳过");
     }
 
+    // ③-b DeepSeek (dsh)
+    let dsh_dir = home.join(".deepseek");
+    if dsh_dir.exists() {
+        let dsh_inst = dsh_dir.join("instructions.md");
+        report(
+            "DeepSeek (dsh) 规则",
+            &dsh_inst,
+            upsert_block(&dsh_inst, RULE_MD)?,
+        );
+    } else {
+        println!("  · DeepSeek (dsh)：没有 ~/.deepseek，跳过");
+    }
+
     // ④ Hermes 技能包
     let hm = home.join(".hermes");
     if hm.exists() {
