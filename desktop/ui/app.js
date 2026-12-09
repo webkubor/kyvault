@@ -16,6 +16,7 @@ const { openWorkspace, closeWorkspace, refreshPrivateList, canLeaveWorkspace, wo
 const { renderHome, clearHome } = await import('./home.js');
 const { renderAccount, clearAccount } = await import('./account.js');
 const { installControls } = await import('./controls.js');
+const { initCommandPalette } = await import('./palette.js');
 installControls();
 function showFlashSources(sources) {
   const list = $('#flash-sources');
@@ -657,6 +658,41 @@ if (desktop) {
     })
   ]).catch(() => setError('err.live'));
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !state.locked) refresh(); });
+  initCommandPalette({
+    isLocked: () => state.locked,
+    getActions: () => {
+      const navActions = $$('.nav-item[data-view]').map((btn) => ({
+        label: btn.textContent.trim() || btn.dataset.view,
+        group: '导航',
+        keywords: btn.dataset.view,
+        run: () => btn.click(),
+      }));
+      const themeActions = [
+        ['system', '主题：跟随系统'],
+        ['light', '主题：浅色'],
+        ['dark', '主题：深色'],
+      ].map(([value, label]) => ({
+        label,
+        group: '外观',
+        keywords: `theme ${value}`,
+        run: () => {
+          const radio = $(`input[name="appearance"][value="${value}"]`);
+          if (radio) {
+            radio.checked = true;
+            radio.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        },
+      }));
+      return [
+        ...navActions,
+        { label: $('#add')?.textContent.trim() || '新建', group: '操作', shortcut: '⌘N', run: () => $('#add')?.click() },
+        { label: '搜索当前列表', group: '操作', shortcut: '⌘F', run: () => (workspaceViews.has(state.view) ? $('#workspace input[type=search]') : $('#search'))?.focus() },
+        { label: $('#about')?.textContent.trim() || '关于 / 检查更新', group: '操作', run: () => $('#about')?.click() },
+        { label: $('#lock')?.textContent.trim() || '锁定', group: '安全', run: () => $('#lock')?.click() },
+        ...themeActions,
+      ];
+    },
+  });
   refresh().then(async () => {
     if (state.locked) return;
     const snapshot = await invoke('snapshot').catch(() => null);
