@@ -1,4 +1,5 @@
-//! Write-only browser handoff. Reply only after the running, unlocked app saves.
+//! Write-only browser handoff. Reply only after the running app saves; the
+//! screen cover does not gate captures.
 use std::{
     fs,
     io::{self, Read, Write},

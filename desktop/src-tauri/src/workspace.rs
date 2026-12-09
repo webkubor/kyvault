@@ -390,8 +390,10 @@ pub fn save_flash_content(
     image: String,
 ) -> Result<(), String> {
     let session = state.session.lock().map_err(|_| "会话不可用")?;
-    if session.locked
-        || session.is_sensitive(text)
+    // The screen cover is a display mask for the main window; quick notes and
+    // browser captures keep saving while it is on. Only secret suppression and
+    // the automatic-capture opt-out can refuse a note.
+    if session.is_sensitive(text)
         || (automatic && (!session.monitoring || kyvault::desktop::needs_mask(text)))
     {
         return Err("内容受保护，未收藏".into());
@@ -478,7 +480,7 @@ mod tests {
     }
 
     #[test]
-    fn flash_is_private_and_locked_capture_fails() {
+    fn flash_is_private_and_saves_while_covered() {
         let root = tempfile::tempdir().unwrap();
         let state = state(root.path());
         let body = "窗边想到的测试想法\n第二行";
@@ -498,11 +500,16 @@ mod tests {
         })
         .unwrap();
         state.session.lock().unwrap().locked = true;
-        assert!(save_flash(&state, body, None, false).is_err());
+        save_flash(&state, "遮挡时想到的", None, false).unwrap();
+        with_store(root.path(), |store| {
+            assert_eq!(store.list(Kind::Private)?.len(), 2);
+            Ok(())
+        })
+        .unwrap();
     }
 
     #[test]
-    fn image_only_flash_round_trips_and_locked_writes_are_rejected() {
+    fn image_only_flash_round_trips_and_saves_while_covered() {
         let root = tempfile::tempdir().unwrap();
         let state = state(root.path());
         let image = format!(
@@ -521,12 +528,17 @@ mod tests {
         })
         .unwrap();
         state.session.lock().unwrap().locked = true;
-        assert!(save_flash_content(&state, "fixture", None, false, image).is_err());
+        save_flash_content(&state, "遮挡时的想法", None, false, image).unwrap();
+        with_store(root.path(), |store| {
+            assert_eq!(store.list(Kind::Private)?.len(), 2);
+            Ok(())
+        })
+        .unwrap();
     }
 
     #[cfg(target_os = "macos")]
     #[test]
-    fn browser_bridge_acknowledges_committed_notes_and_refuses_locked_writes() {
+    fn browser_bridge_acknowledges_committed_notes_while_covered() {
         let root = tempfile::tempdir_in("/tmp").unwrap();
         let shared = std::sync::Arc::new(state(root.path()));
         let writer = shared.clone();
@@ -538,12 +550,17 @@ mod tests {
             crate::flash_socket::send(root.path(), "选区\n\nhttps://example.test/post").unwrap()
         );
         shared.session.lock().unwrap().locked = true;
-        assert!(!crate::flash_socket::send(root.path(), "已锁定").unwrap());
+        assert!(crate::flash_socket::send(root.path(), "遮挡时的选区").unwrap());
         with_store(root.path(), |store| {
             let notes = store.list(Kind::Private)?;
-            assert_eq!(notes.len(), 1);
+            assert_eq!(notes.len(), 2);
+            // Newest first: the note saved while covered leads the list.
             assert_eq!(
                 store.read(Kind::Private, &notes[0].id)?.body,
+                "遮挡时的选区"
+            );
+            assert_eq!(
+                store.read(Kind::Private, &notes[1].id)?.body,
                 "选区\n\nhttps://example.test/post"
             );
             Ok(())

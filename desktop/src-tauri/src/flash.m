@@ -146,7 +146,7 @@ static void onMain(dispatch_block_t action) {
     self.commit.layer.backgroundColor = [NSColor colorWithSRGBRed:142/255.0 green:245/255.0 blue:104/255.0 alpha:1].CGColor;
     self.dictation = [KyDictation new];
 }
-- (void)openAt:(NSButton *)button english:(BOOL)english locked:(BOOL)locked {
+- (void)openAt:(NSButton *)button english:(BOOL)english {
     if (!self.panel) [self buildPanel];
     self.english = english;
     self.heading.stringValue = english ? @"Quick note" : @"速记";
@@ -163,11 +163,7 @@ static void onMain(dispatch_block_t action) {
         [self setListening:NO];
         self.status.stringValue = [self hint];
     }
-    if (locked) {
-        [self clearDraft];
-        self.status.stringValue = english ? @"Unlock Ky before taking a note." : @"请先解锁 Ky，再记速记。";
-    }
-    self.body.editable = self.pasteButton.enabled = self.voice.enabled = self.commit.enabled = !locked;
+    self.body.editable = self.pasteButton.enabled = self.voice.enabled = self.commit.enabled = YES;
     NSScreen *screen = button.window.screen ?: NSScreen.mainScreen;
     NSRect visible = screen.visibleFrame;
     NSRect anchor = button.window.screen ? [button.window convertRectToScreen:[button convertRect:button.bounds toView:nil]]
@@ -177,7 +173,7 @@ static void onMain(dispatch_block_t action) {
     CGFloat y = MIN(NSMaxY(visible), NSMinY(anchor))-size.height-4;
     [self.panel setFrameOrigin:NSMakePoint(MAX(NSMinX(visible), x), MAX(NSMinY(visible), y))];
     [self.panel makeKeyAndOrderFront:nil];
-    [self.panel makeFirstResponder:locked ? (NSResponder *)self.hide : self.body];
+    [self.panel makeFirstResponder:self.body];
 }
 - (void)pasteNote:(id)sender {
     [self.panel makeFirstResponder:self.body];
@@ -295,8 +291,8 @@ void ky_flash_setup(KySave save, KyActivity activity) {
     });
 }
 
-void ky_flash_open(const void *item, bool english, bool locked) {
-    onMain(^{ [provider openAt:[(__bridge NSStatusItem *)item button] english:english locked:locked]; });
+void ky_flash_open(const void *item, bool english) {
+    onMain(^{ [provider openAt:[(__bridge NSStatusItem *)item button] english:english]; });
 }
 
 void ky_flash_lock(void) {

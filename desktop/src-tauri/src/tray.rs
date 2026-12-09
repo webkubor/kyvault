@@ -54,7 +54,10 @@ pub enum PlanItem {
 }
 
 /// Build the full menu plan for the current session state.
-pub fn plan(locked: bool, monitoring: bool, zh: bool, entries: &[(u64, String)]) -> Vec<PlanItem> {
+///
+/// The menu never depends on the screen cover: opening the tray is an explicit
+/// user action, so quick note and recent copies stay available while covered.
+pub fn plan(monitoring: bool, zh: bool, entries: &[(u64, String)]) -> Vec<PlanItem> {
     let mut items = vec![
         PlanItem::Action {
             id: "open".into(),
@@ -78,34 +81,29 @@ pub fn plan(locked: bool, monitoring: bool, zh: bool, entries: &[(u64, String)])
     ];
 
     #[cfg(target_os = "macos")]
-    if !locked {
-        items.insert(
-            0,
-            PlanItem::Action {
-                id: "flash".into(),
-                label: if zh {
-                    "记一条闪记　⌥⌘N"
-                } else {
-                    "Quick Note　⌥⌘N"
-                }
-                .into(),
-            },
-        );
-    }
+    items.insert(
+        0,
+        PlanItem::Action {
+            id: "flash".into(),
+            label: if zh {
+                "记一条闪记　⌥⌘N"
+            } else {
+                "Quick Note　⌥⌘N"
+            }
+            .into(),
+        },
+    );
 
-    // A locked workspace must not leak any recent content through the menu.
-    let recent: Vec<PlanItem> = if locked {
-        Vec::new()
-    } else {
-        entries
-            .iter()
-            .take(MENU_RECENT_MAX)
-            .map(|(id, text)| PlanItem::Recent {
-                id: format!("recent:{id}"),
-                label: label_of(text),
-            })
-            .collect()
-    };
+    // Labels carry the redacted summary only; sensitive originals never enter
+    // the menu bar.
+    let recent: Vec<PlanItem> = entries
+        .iter()
+        .take(MENU_RECENT_MAX)
+        .map(|(id, text)| PlanItem::Recent {
+            id: format!("recent:{id}"),
+            label: label_of(text),
+        })
+        .collect();
 
     if !recent.is_empty() {
         items.push(PlanItem::Separator);
@@ -162,32 +160,24 @@ fn refresh_now(app: &AppHandle) -> Result<()> {
     let state = app.state::<DesktopState>();
     let prefs = commands::load_prefs(&state);
     let zh = prefs.lang == "zh-CN";
-    let (locked, monitoring) = state
-        .session
-        .lock()
-        .map(|s| (s.locked, s.monitoring))
-        .unwrap_or((true, false));
+    let monitoring = state.session.lock().map(|s| s.monitoring).unwrap_or(false);
 
-    let entries: Vec<(u64, String)> = if locked {
-        Vec::new()
-    } else {
-        state
-            .history
-            .list()
-            .unwrap_or_default()
-            .into_iter()
-            // 菜单栏只显示打码摘要：敏感条目的原文绝不进菜单栏。
-            .map(|e| {
-                let label = if e.redacted {
-                    kyvault::desktop::redact(&e.text)
-                } else {
-                    e.text
-                };
-                (e.id, label)
-            })
-            .collect()
-    };
-    let plan = plan(locked, monitoring, zh, &entries);
+    let entries: Vec<(u64, String)> = state
+        .history
+        .list()
+        .unwrap_or_default()
+        .into_iter()
+        // 菜单栏只显示打码摘要：敏感条目的原文绝不进菜单栏。
+        .map(|e| {
+            let label = if e.redacted {
+                kyvault::desktop::redact(&e.text)
+            } else {
+                e.text
+            };
+            (e.id, label)
+        })
+        .collect();
+    let plan = plan(monitoring, zh, &entries);
 
     // Owned bindings so the borrowed item slice stays valid for `with_items`.
     let separator_a = PredefinedMenuItem::separator(app)?;
@@ -244,9 +234,6 @@ pub fn on_menu_event(app: &AppHandle, id: &str) {
         "toggle-monitor" => {
             let state = app.state::<DesktopState>();
             let enabled = if let Ok(mut s) = state.session.lock() {
-                if s.locked {
-                    return;
-                }
                 s.monitoring = !s.monitoring;
                 s.monitoring
             } else {
@@ -271,10 +258,7 @@ pub fn on_menu_event(app: &AppHandle, id: &str) {
             if let Some(rest) = id.strip_prefix("recent:") {
                 let text = {
                     let state = app.state::<DesktopState>();
-                    match state.session.lock() {
-                        Ok(session) if !session.locked => {}
-                        _ => return,
-                    }
+                    let _guard = state.session.lock();
                     let id: u64 = rest.parse().unwrap_or(0);
                     state
                         .history
@@ -325,7 +309,7 @@ mod tests {
 
     #[test]
     fn plan_lists_recent_history_in_chinese() {
-        let items = plan(false, true, true, &[(7, "菜单栏测试".to_string())]);
+        let items = plan(true, true, &[(7, "菜单栏测试".to_string())]);
         assert_eq!(
             items,
             vec![
@@ -365,7 +349,7 @@ mod tests {
 
     #[test]
     fn plan_localizes_to_english() {
-        let items = plan(false, false, false, &[(1, "hello".to_string())]);
+        let items = plan(false, false, &[(1, "hello".to_string())]);
         let labels: Vec<&str> = items
             .iter()
             .filter_map(|i| match i {
@@ -390,20 +374,24 @@ mod tests {
     }
 
     #[test]
-    fn plan_hides_recent_history_when_locked() {
-        let items = plan(true, true, true, &[(3, "secret-ish".to_string())]);
+    fn plan_keeps_recent_history_while_covered() {
+        let items = plan(true, true, &[(3, "secret-ish".to_string())]);
         assert!(
-            !items
+            items
                 .iter()
                 .any(|i| matches!(i, PlanItem::Recent { .. } | PlanItem::Header { .. })),
-            "a locked workspace must not surface recent entries"
+            "the tray is user-initiated; the screen cover must not hide recent entries"
         );
+        assert!(items.iter().any(|i| matches!(
+            i,
+            PlanItem::Action { id, .. } if id == "flash"
+        )));
     }
 
     #[test]
     fn plan_caps_recent_entries() {
         let entries: Vec<(u64, String)> = (0..20).map(|i| (i, format!("item {i}"))).collect();
-        let items = plan(false, true, true, &entries);
+        let items = plan(true, true, &entries);
         let recent = items
             .iter()
             .filter(|i| matches!(i, PlanItem::Recent { .. }))

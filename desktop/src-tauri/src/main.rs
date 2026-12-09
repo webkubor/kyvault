@@ -162,12 +162,9 @@ fn main() {
                         .ok()
                         .and_then(|m| m.modified().ok());
                     let tray_state = match state.session.lock() {
-                        Ok(session) => (
-                            stamp,
-                            session.locked,
-                            session.monitoring,
-                            commands::load_prefs(&state).lang,
-                        ),
+                        Ok(session) => {
+                            (stamp, session.monitoring, commands::load_prefs(&state).lang)
+                        }
                         Err(_) => continue,
                     };
                     if previous_tray_state.as_ref() != Some(&tray_state) {
@@ -180,9 +177,9 @@ fn main() {
                     if !session.locked
                         && session.last_activity.elapsed() >= Duration::from_secs(300)
                     {
-                        // The idle lock hides content only. Clipboard history
-                        // stays on: the capture loop skips while locked, and
-                        // the user's choice survives in prefs.json.
+                        // The idle cover masks the main window only. Clipboard
+                        // capture and the tray's recent copies keep running;
+                        // the user's monitoring choice survives in prefs.json.
                         session.locked = true;
                         drop(session);
                         #[cfg(target_os = "macos")]
@@ -210,11 +207,7 @@ fn main() {
                     let change = clipboard_change();
                     let changed = change.is_none() || change != previous_change;
                     previous_change = change;
-                    if !session.monitoring
-                        || session.locked
-                        || !changed
-                        || share_png::clipboard_is_share()
-                    {
+                    if !session.monitoring || !changed || share_png::clipboard_is_share() {
                         continue;
                     }
                     if clipboard.is_none() {

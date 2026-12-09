@@ -176,7 +176,7 @@ pub mod native {
             save: extern "C" fn(*const c_char, *const c_char) -> bool,
             activity: extern "C" fn(),
         );
-        fn ky_flash_open(item: *const std::ffi::c_void, english: bool, locked: bool);
+        fn ky_flash_open(item: *const std::ffi::c_void, english: bool);
         fn ky_flash_lock();
 
     }
@@ -231,13 +231,12 @@ pub mod native {
         let handle = app.clone();
         let _ = tray.with_inner_tray_icon(move |inner| {
             let state = handle.state::<DesktopState>();
-            let locked = crate::commands::active(&state).is_err();
             let english = crate::commands::load_prefs(&state).lang == "en";
             let item = inner.ns_status_item();
             let ptr = item
                 .as_deref()
                 .map_or(std::ptr::null(), |item| std::ptr::from_ref(item).cast());
-            unsafe { ky_flash_open(ptr, english, locked) };
+            unsafe { ky_flash_open(ptr, english) };
         });
     }
     pub fn lock(app: &AppHandle) {
