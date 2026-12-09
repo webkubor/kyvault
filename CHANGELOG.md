@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+## [2.8.5] - 2026-12-09
+
+- `ky connect` 补齐 DeepSeek (dsh) 规则接入：本机存在 `~/.deepseek` 时，会把规则写进 `instructions.md`；没有则跳过。
+- 支持可扩展 Agent 声明：`~/.config/kyvault/agents.d/*.json` 里的自定义 Agent 宿主也能接入规则；桌面端平台图标同样可扩展注册。
+- 修复 Windows 下 `home_relative` 的路径展开。
+- PEM 拦截统一：CLI 与 UI 对截断、空主体的 PEM 一律拦截；`doctor` 会扫描库内残缺 PEM 并报出。
+- 设备领养改为显式读取指定台账，broker 部署文档同步修正。
+
 ## 桌面版 0.3.9（macOS）
 
 - 按 ⌘K 打开命令面板，输入页面、操作或主题的名字直接跳转：切换页面、新建、搜索当前列表、隐藏屏幕内容、打开「更新日志」、切换主题。不在输入框里时，按 `?` 也能打开。
