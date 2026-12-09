@@ -1,11 +1,11 @@
 {
-  "version": "0.3.8",
-  "notes": "听写权限被拒时，Ky 会打开对应的系统设置页并保留当前闪记。",
-  "pub_date": "2026-11-28T11:41:57Z",
+  "version": "0.3.9",
+  "notes": "按 ⌘K 打开命令面板；ky:// 链接把窗口叫到前面；DeepSeek 图标与 ⌘F 接管修复。",
+  "pub_date": "2026-12-09T13:44:43Z",
   "platforms": {
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUOXRnZElteEhSbTZVWGx2dGpFalBwNGRMU2FLaXhtcmZEMVUrM2ZmMGxBL3dtNkYwcVdZWFVUM2duU3d4RExHK3pjM3FWTmowVUNlaHoxT1pkeVlOemVpemRnNzVVcFFVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1ODY2MDM1CWZpbGU6S3kuYXBwLnRhci5negl2ZXJzaW9uOjAuMy44CkE4bTRHTXpKaXFFNmdwWm5wR2JOTHVLQUlhTmhIUkJwU2I5cFA5L3hIZU1mZlQvUjhzV21kNUl1Q3dCVlcwdE1PYktuZm5BVVRzSkFyUGdKZzZYN0JnPT0K",
-      "url": "https://github.com/webkubor/kyvault/releases/download/desktop-v0.3.8/Ky.app.tar.gz"
+      "signature": "ZFc1MGNuVnpkR1ZrSUdOdmJXMWxiblE2SUhOcFoyNWhkSFZ5WlNCbWNtOXRJSFJoZFhKcElITmxZM0psZENCclpYa0tVbFZVT1hSblpFbHRlRWhTYlRoeWRWazFhbmw2TWpSdGRDOVdOV1pKVlc5aWFUQXhlWFJCTjA1MVZDc3hhVU5xVkM5QldtZzFMemhwVjFNMmNHOHdXV2QyUVUxdFNsVnhaSGhEWXpORWVIQkJPR05xUmxWRlRHZDBPSE5yYVRreVVsRkZQUXAwY25WemRHVmtJR052YlcxbGJuUTZJSFJwYldWemRHRnRjRG94TnprMk9ESXpOakUwQ1dacGJHVTZTM2t1WVhCd0xuUmhjaTVuZWdsMlpYSnphVzl1T2pBdU15NDVDbmR6UjNaSlMxSlRZVkk1YW1GV2NIb3pXbUp5UTJSQmFYbHVTa000TW1wS1psVlRUemxKVkZkdGJYcHhRakIwYVhWa01VMXZaU3QwT0V0YVVXVnBRV1l2Y25BMWVtUnpkakJFUnpWTFdtcDFaMnRQV2tGQlBUMEs=",
+      "url": "https://github.com/webkubor/kyvault/releases/download/desktop-v0.3.9/Ky.app.tar.gz"
     }
   }
 }
