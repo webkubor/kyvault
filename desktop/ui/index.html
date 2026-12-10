@@ -117,6 +117,10 @@
         <div><h3 data-i18n="settings.tray.title"></h3><p data-i18n="settings.tray.desc"></p></div>
       </div>
       <div class="setting-row">
+        <div><h3>产品反馈与问题上报</h3><p>提交 Bug 或功能建议，实时同步到 CS 反馈收件箱并查看官方回复。</p></div>
+        <button id="open-product-feedback" type="button">提交反馈</button>
+      </div>
+      <div class="setting-row">
         <div><h3 data-i18n="settings.clear.title"></h3><p data-i18n="settings.clear.desc"></p></div>
         <button id="clear" class="danger" data-i18n="action.clear"></button>
       </div>
@@ -191,6 +195,29 @@
       <span id="update-status" class="hint" role="status"></span>
     </div>
     <a id="release-history-link" class="release-link" href="https://github.com/webkubor/kyvault/releases" target="_blank" rel="noopener noreferrer" data-i18n="about.history"></a>
+  </dialog>
+
+  <dialog id="product-feedback-dialog" aria-labelledby="product-feedback-title">
+    <form id="product-feedback-form" autocomplete="off">
+      <div class="dialog-heading"><h2 id="product-feedback-title">产品反馈与问题上报</h2><button type="button" class="quiet close" aria-label="Close">×</button></div>
+      <label for="pf-kind">反馈类型</label>
+      <select class="ky-control" id="pf-kind">
+        <option value="bug">故障缺陷 (Bug)</option>
+        <option value="request">功能建议 (Request)</option>
+        <option value="question">使用咨询 (Question)</option>
+      </select>
+      <label for="pf-title">标题</label>
+      <input class="ky-control" id="pf-title" required maxlength="120" placeholder="简要描述问题或建议">
+      <label for="pf-body">详细描述</label>
+      <textarea class="ky-control" id="pf-body" required rows="4" maxlength="4000" placeholder="请说明复现步骤或期望效果"></textarea>
+      <label for="pf-contact">联系方式（选填）</label>
+      <input class="ky-control" id="pf-contact" maxlength="120" placeholder="邮箱或称呼，便于回复">
+      <p id="pf-status" class="hint" role="status" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="quiet close">取消</button>
+        <button id="pf-submit" class="primary" type="submit">提交到 CS</button>
+      </div>
+    </form>
   </dialog>
   <div id="toasts"></div>
   <div id="toast-live" role="status" aria-atomic="true"></div>

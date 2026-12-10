@@ -698,6 +698,42 @@ if (desktop) {
     const snapshot = await invoke('snapshot').catch(() => null);
     if (snapshot && snapshot.lang) syncLanguageFromSnapshot(snapshot);
   });
+
+  const pfDialog = $('#product-feedback-dialog');
+  const pfForm = $('#product-feedback-form');
+  const pfStatus = $('#pf-status');
+  $('#open-product-feedback')?.addEventListener('click', () => {
+    if (pfStatus) { pfStatus.hidden = true; pfStatus.textContent = ''; }
+    pfDialog?.showModal();
+  });
+  pfDialog?.querySelectorAll('.close').forEach((btn) => btn.addEventListener('click', () => pfDialog.close()));
+  pfForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const submitBtn = $('#pf-submit');
+    if (submitBtn) submitBtn.disabled = true;
+    if (pfStatus) { pfStatus.hidden = false; pfStatus.textContent = '正在提交...'; }
+    try {
+      const res = await invoke('submit_product_feedback', {
+        kind: $('#pf-kind')?.value || 'request',
+        title: $('#pf-title')?.value || '',
+        body: $('#pf-body')?.value || '',
+        contact: $('#pf-contact')?.value || null,
+      });
+      const seq = res?.item?.seq;
+      const receipt = res?.receipt_token;
+      if (seq && receipt) {
+        const saved = JSON.parse(localStorage.getItem('ky_product_feedback_receipts') || '[]');
+        saved.unshift({ seq, receipt_token: receipt, title: $('#pf-title')?.value || '', createdAt: new Date().toISOString() });
+        localStorage.setItem('ky_product_feedback_receipts', JSON.stringify(saved.slice(0, 20)));
+      }
+      if (pfStatus) pfStatus.textContent = seq ? `已提交（单号 #${seq}），感谢反馈！` : '已提交，感谢反馈！';
+      pfForm.reset();
+    } catch (err) {
+      if (pfStatus) pfStatus.textContent = `提交失败：${String(err)}`;
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  });
 } else {
   renderNoBridge();
   setStatus('status.openKy');

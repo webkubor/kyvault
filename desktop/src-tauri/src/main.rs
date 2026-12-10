@@ -3,6 +3,7 @@
 mod account;
 mod commands;
 mod export;
+mod feedback;
 mod flash;
 #[cfg(target_os = "macos")]
 mod flash_socket;
@@ -332,7 +333,9 @@ fn main() {
             commands::set_ui_language,
             commands::check_update,
             commands::install_update,
-            commands::get_entry_image
+            commands::get_entry_image,
+            feedback::submit_product_feedback,
+            feedback::check_feedback_receipt
         ])
         .run(tauri::generate_context!())
         .expect("Ky desktop failed to start");
