@@ -36,7 +36,7 @@ select.ky-control:not([multiple]):not([size]) {
   background-position: calc(100% - 17px) 52%,calc(100% - 12px) 52%;
   background-size: 5px 5px; background-repeat: no-repeat;
 }
-#vault-platform, #language { width: auto; }
+#language { width: auto; }
 input.ky-control[type=file] {
   border-style: dashed; padding: var(--s2); cursor: pointer;
   color: var(--muted);

@@ -1,0 +1,17 @@
+{
+  "identifier": "lookup",
+  "description": "The find-a-password panel can list metadata, copy or reveal one credential, and unlock.",
+  "windows": [
+    "lookup"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-lookup-index",
+    "allow-copy-secret",
+    "allow-unlock-app",
+    "allow-close-lookup",
+    "allow-reveal-in-main",
+    "allow-touch-activity"
+  ]
+}

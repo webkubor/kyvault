@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lookup-index"
+description = "Enables the lookup_index command without any pre-configured scope."
+commands.allow = ["lookup_index"]
+
+[[permission]]
+identifier = "deny-lookup-index"
+description = "Denies the lookup_index command without any pre-configured scope."
+commands.deny = ["lookup_index"]

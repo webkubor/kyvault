@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="toast.css">
   <link rel="stylesheet" href="controls.css">
   <link rel="stylesheet" href="palette.css">
+  <link rel="stylesheet" href="vault.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -28,12 +29,11 @@
     </fieldset>
     <select id="appearance-select" data-i18n-aria="theme.title"><option value="system" data-i18n="theme.system">系统</option><option value="light" data-i18n="theme.light">浅色</option><option value="dark" data-i18n="theme.dark">深色</option></select>
     <nav>
-      <button class="nav-item" data-view="home" data-i18n-aria="nav.home"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.home"></span></button>
-      <div class="nav-group" data-i18n="group.recent"></div>
-      <button class="nav-item" data-view="history" data-i18n-aria="nav.history"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.history"></span></button>
-      <div class="nav-group" data-i18n="group.personal"></div>
       <button class="nav-item" data-view="vault" data-i18n-aria="nav.vault"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.vault"></span></button>
       <button class="nav-item" data-view="private" data-i18n-aria="nav.private"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.private"></span></button>
+      <div class="nav-group" data-i18n="group.more"></div>
+      <button class="nav-item" data-view="history" data-i18n-aria="nav.history"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.history"></span></button>
+      <button class="nav-item" data-view="home" data-i18n-aria="nav.home"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.home"></span></button>
     </nav>
     <div class="sidebar-bottom">
       <button class="nav-item" data-view="account" data-i18n-aria="nav.account"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.account"></span></button>
@@ -67,7 +67,6 @@
       <kbd aria-hidden="true">⌘ F</kbd>
     </div>
 
-    <div id="vault-platform-row" hidden><label for="vault-platform" data-i18n="vault.platform"></label><select class="ky-control" id="vault-platform"></select></div>
     <div id="error" class="error" role="alert" hidden></div>
 
     <div id="collection-panes">
@@ -178,7 +177,7 @@
     <progress id="update-progress" hidden max="100" data-i18n-aria="about.downloading"></progress>
     <div class="about-current">
       <span data-i18n="about.current"></span>
-      <strong id="about-version">v0.4.0</strong>
+      <strong id="about-version">v0.5.0</strong>
     </div>
     <ul class="current-notes">
       <li data-i18n="about.coverScope"></li>

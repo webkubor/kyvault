@@ -1,6 +1,6 @@
 # DESIGN.md — Ky desktop UI
 
-Status: desktop 0.3.1 (2026-11-28) · Owner: `desktop/ui/`
+Status: desktop 0.5.0 (2026-12-11) · Owner: `desktop/ui/`
 Source of truth: this file + the shipped assets in `desktop/ui/`.
 
 ## 1. Scope
@@ -102,6 +102,50 @@ macOS chrome: the sidebar reserves 30px at the top for the traffic lights,
   never inside it, so the toolbar can always be re-expanded.
 - Settings is a scroll region (not a modal): monitoring opt-in, language,
   redaction note, footprint, privacy, menu-bar recents, clear history.
+
+### 5.9 Password library and lookup panel (0.5.0)
+
+The owner looks up a password by platform, not by variable name. Everything
+below is display only; references stay the canonical identifiers.
+
+- **Rows read like items.** Logo + platform name (15px semibold) + purpose
+  (muted) on the first line; a kind chip (`登录密码`, `API Key`, `恢复码`…)
+  and the account on the second. `vault.js:credentialParts()` derives them
+  from metadata: `platform`, `kind`, `name`, and the free-form `account`
+  field (an email or `@handle` becomes the account; the full text is the
+  "备注" in the detail). The `secret://…` reference never heads a row; it sits
+  in a dashed "引用名" box at the bottom of the detail with a copy button.
+- **Library home = platform grid.** Tiles (min 176px, 64px tall, 40px mark,
+  `--large-radius`) sorted by item count; "最近使用" rows (from
+  `snapshot.recent`) sit above. A tile opens a platform header (52px mark,
+  20px name, count, back chevron) and that platform's rows. Search replaces
+  both with a flat result list and matches Chinese/English platform names,
+  extra aliases (`zfb`, `twitter`), kind labels, account and notes.
+- **Copy is one click.** Row hover shows "复制"; the detail's primary button
+  copies. Rust copies with the 30 s auto-clear, so the old confirmation
+  dialog was dropped (it added a step to the most frequent action without
+  adding protection). Reveal still uses the native AppKit sheet.
+- **Marks.** `platformMark(id, name)` uses bundled SVG/PNG logos
+  (`icons/platforms/`, Simple Icons paths with brand fills, see
+  `SOURCES.md`), linear glyphs for generic kinds (server, email, phone,
+  person, laptop, key, bank, website), and otherwise a lettered badge whose
+  background is `--mark-color` (brand colour table or a stable hue from the
+  name). `--mark-size` sets 34/36/40/52px per surface. Monochrome logos
+  invert in dark mode.
+- **Lookup panel** (`lookup.html`, window label `lookup`, 620×440, no
+  decorations, popover vibrancy, always on top): one 20px search field,
+  results grouped "最近使用 / 全部密码 / 匹配结果", footer key hints
+  (↩ 复制 · ⌘↩ 显示 · esc 关闭). Return copies and closes after 0.9 s with a
+  "已复制 … 30 秒后自动清空" status; ⌘Return hides the panel and opens the
+  native reveal sheet in the main window. It hides on blur (Spotlight
+  behaviour). When the session is covered it shows an unlock button first.
+  The selected row is solid accent in light mode and an accent tint in dark
+  mode (the bright dark accent is for small marks only).
+- **Menu bar.** 查找密码…（⌥⌘K）→ 最近使用的密码 (titles only, up to 5) →
+  打开 Ky → 最近复制 ▸ (submenu: redacted history + capture toggle) → 隐藏敏感内容
+  / 退出. ⌥⌘K was chosen over ⌘⇧K, which Slack and Xcode already use.
+- **Navigation.** The app opens on the library. Sidebar: 密码库, 私密收藏, then
+  "其他": 剪贴板历史, 首页.
 
 ### 6.0 Restraint rules (v3)
 
@@ -225,7 +269,11 @@ list/preview. Static markup is re-applied separately by
 | `restore_entry {id}` | snapshot | restore an older version |
 | `copy_entry {id}` | void | |
 | `copy_reference {reference}` | void | |
-| `copy_secret {reference}` | void | confirm dialog; Rust copies, UI shows no value |
+| `copy_secret {reference}` | void | one click; Rust copies with 30 s clear, records the reference as recent |
+| `show_secret {reference}` | void | native AppKit sheet on the calling window |
+| `lookup_index` | `{locked,lang,secrets,recent}` | lookup panel only; metadata, no values |
+| `reveal_in_main {reference}` | void | hides the panel, focuses the main window, opens the sheet there |
+| `close_lookup` | void | hides the panel |
 | `save_secret {reference,value}` | snapshot | overwrite needs explicit confirm |
 | `delete_secret {reference}` | snapshot | confirm |
 | `lock_app` / `unlock_app` | void / snapshot | privacy lock (not auth) |
@@ -235,7 +283,13 @@ list/preview. Static markup is re-applied separately by
 
 Events: `history-changed` → refresh (only when visible), `app-locked` → clear
 view + privacy screen, `capture-error` → real error message (the backend also
-pauses monitoring).
+pauses monitoring), `app-unlocked` → the main window drops its cover when the
+lookup panel unlocked, `focus-credential` → open that credential before the
+reveal sheet, `lookup-open` (panel only) → reload with an optional query.
+
+`snapshot.recent` lists recently copied/revealed references (newest first),
+kept in `recent-credentials.json` in the desktop data directory — references
+only, never values; deleting a credential removes it.
 
 ## 9. Privacy & security decisions (evidence)
 
@@ -243,9 +297,9 @@ pauses monitoring).
    that will be stored; only then may `save_text` run, and it saves the
    *reviewed* text. History never returns a pre-redaction original, and the UI
    never claims one can be recovered.
-2. **Secrets never render their value.** The vault preview shows the
-   `reference` only. `copy_secret` is gated by a confirm dialog; Rust performs
-   the copy.
+2. **Secrets never render their value.** The vault shows metadata only.
+   `copy_secret` is an explicit click (row, detail, lookup Return or menu bar
+   item); Rust performs the copy and schedules the 30 s clear.
 3. **Secret input is transient.** The credential value lives only in the
    `input[type=password]` field and is cleared when the dialog closes; it is
    never logged, cached, or re-read.

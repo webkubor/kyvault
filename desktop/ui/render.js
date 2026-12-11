@@ -7,7 +7,7 @@ import { state, $, $$, el, showEl, invoke, formatWhen, firstLine, setError, setS
 import { t } from './lang.js';
 
 import { credentialSymbol, platformMark } from './platform-icon.js';
-import { credentialTitle, matchesCredential, platformLabel } from './vault.js';
+import { credentialParts, credentialTitle, groupByPlatform, matchesCredential, platformKey } from './vault.js';
 
 export const VIEW_META = {
   history: 'view.history',
@@ -104,7 +104,6 @@ function stashButton(entry, className) {
 }
 
 function matched(entries) {
-  if (isSecretView() && state.platform) entries = entries.filter(entry => entry.platform === state.platform);
   const q = state.filter.trim().toLowerCase();
   if (!q) return entries;
   if (isSecretView()) return entries.filter(entry => matchesCredential(entry, q));
@@ -134,20 +133,8 @@ function emptyCopy() {
 export function renderList() {
   const list = $('#entries');
   const entries = currentEntries();
-  const filter = $('#vault-platform');
-  showEl($('#vault-platform-row'), isSecretView() && entries.length > 0);
-  if (isSecretView()) {
-    const ids = [...new Set(entries.map(entry => entry.platform))].sort();
-    const label = id => platformLabel(id, state.lang);
-    const options = [new Option(t('vault.all'), ''), ...ids.map(id => {
-      const option = new Option(label(id), id);
-      option.dataset.platform = id;
-      return option;
-    })];
-    filter.replaceChildren(...options);
-    filter.value = state.platform || '';
-    if (filter.selectedIndex < 0) state.platform = filter.value = '';
-  }
+  list.className = '';
+  if (isSecretView() && state.snapshot && entries.length) return renderVault(list, entries);
   const filtered = matched(entries);
   list.replaceChildren();
   showEl($('#empty'), filtered.length === 0);
@@ -170,17 +157,141 @@ export function renderList() {
   filtered.forEach((entry) => list.appendChild(renderEntry(entry)));
 }
 
+/* ---------- vault: platforms → entries → detail ---------- */
+
+function caption(text, extra) {
+  const item = el('li', 'vault-caption');
+  item.append(el('h2', '', text));
+  if (extra) item.append(el('span', '', extra));
+  return item;
+}
+
+function credentialRow(entry, withPlatform) {
+  const parts = credentialParts(entry, state.lang);
+  const item = el('li', 'entry-wrap cred-item');
+  const btn = el('button', 'entry cred-row');
+  btn.type = 'button';
+  btn.append(platformMark(credentialSymbol(entry), parts.platform));
+  const text = el('span', 'cred-text');
+  const title = el('span', 'entry-title cred-title');
+  if (withPlatform) {
+    title.append(el('strong', '', parts.platform));
+    if (parts.purpose) title.append(el('span', 'cred-purpose', parts.purpose));
+  } else {
+    title.append(el('strong', '', parts.purpose || parts.kind || parts.platform));
+  }
+  const meta = el('span', 'cred-meta');
+  if (parts.kind && (withPlatform || parts.purpose)) meta.append(el('span', 'kind-chip', parts.kind));
+  if (parts.account) meta.append(el('span', 'cred-account', parts.account));
+  else if (parts.note) meta.append(el('span', 'cred-account', parts.note));
+  text.append(title, meta);
+  btn.append(text);
+  btn.dataset.entryKey = entryKey(entry);
+  btn.setAttribute('aria-pressed', String(entryKey(entry) === state.selectedId));
+  btn.addEventListener('click', () => select(entry));
+  const copy = el('button', 'row-copy', t('vault.copyShort'));
+  copy.type = 'button';
+  copy.setAttribute('aria-label', t('vault.copyAria', { title: credentialTitle(entry, state.lang) }));
+  copy.addEventListener('click', event => {
+    event.stopPropagation();
+    window.dispatchEvent(new CustomEvent('ky-copy-secret', { detail: { reference: entry.reference } }));
+  });
+  item.append(btn, copy);
+  return item;
+}
+
+function platformTile(group) {
+  const tile = el('button', 'platform-tile');
+  tile.type = 'button';
+  tile.dataset.platform = group.key;
+  tile.append(platformMark(group.symbol, group.label));
+  const words = el('span', 'tile-text');
+  words.append(el('strong', '', group.label), el('span', '', t('vault.count', { n: group.entries.length })));
+  tile.append(words);
+  tile.addEventListener('click', () => {
+    state.platform = group.key;
+    renderList();
+    $('#entries .cred-row')?.focus({ preventScroll: true });
+  });
+  return tile;
+}
+
+function renderVault(list, entries) {
+  showEl($('#empty'), false);
+  const q = state.filter.trim();
+  const rows = [];
+  if (q) {
+    const hits = entries.filter(entry => matchesCredential(entry, q));
+    if (!hits.length) {
+      list.replaceChildren();
+      $('#empty-title').textContent = t('empty.nomatch.title');
+      $('#empty-copy').textContent = t('vault.nomatch.copy');
+      return showEl($('#empty'), true);
+    }
+    rows.push(caption(t('vault.results', { n: hits.length })));
+    hits.forEach(entry => rows.push(credentialRow(entry, true)));
+  } else if (state.platform) {
+    const group = groupByPlatform(entries, state.lang).find(g => g.key === state.platform);
+    if (!group) {
+      state.platform = '';
+      return renderVault(list, entries);
+    }
+    const hero = el('li', 'platform-hero');
+    const back = el('button', 'icon');
+    back.type = 'button';
+    back.dataset.action = 'all-platforms';
+    back.setAttribute('aria-label', t('vault.allPlatforms'));
+    back.title = t('vault.allPlatforms');
+    back.append(el('span', 'back-icon'));
+    back.addEventListener('click', () => {
+      state.platform = '';
+      closeDetail();
+      $(`.platform-tile[data-platform="${CSS.escape(group.key)}"]`)?.focus({ preventScroll: true });
+    });
+    const words = el('div', 'hero-text');
+    words.append(el('h2', '', group.label), el('p', '', t('vault.count', { n: group.entries.length })));
+    hero.append(back, platformMark(group.symbol, group.label), words);
+    rows.push(hero);
+    group.entries.forEach(entry => rows.push(credentialRow(entry, false)));
+  } else {
+    const byRef = new Map(entries.map(entry => [entry.reference, entry]));
+    const recent = (state.snapshot.recent || []).map(ref => byRef.get(ref)).filter(Boolean).slice(0, 4);
+    if (recent.length) {
+      rows.push(caption(t('vault.recent')));
+      recent.forEach(entry => rows.push(credentialRow(entry, true)));
+    }
+    const groups = groupByPlatform(entries, state.lang);
+    rows.push(caption(t('vault.platforms'), t('vault.summary', { p: groups.length, n: entries.length })));
+    const grid = el('li', 'platform-grid');
+    groups.forEach(group => grid.append(platformTile(group)));
+    rows.push(grid);
+  }
+  list.className = 'vault-list';
+  list.replaceChildren(...rows);
+}
+
+export function selectCredential(reference) {
+  const entry = (state.snapshot?.secrets || []).find(item => item.reference === reference);
+  if (!entry) return false;
+  state.platform = platformKey(entry);
+  select(entry);
+  return true;
+}
+
+export function leavePlatform() {
+  if (!isSecretView() || !state.platform || state.filter) return false;
+  const key = state.platform;
+  state.platform = '';
+  renderList();
+  $(`.platform-tile[data-platform="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
+  return true;
+}
+
 function renderEntry(entry) {
   const wrap = el('div', 'entry-wrap');
   const btn = el('button', 'entry');
   btn.type = 'button';
-  if (isSecretView()) {
-    btn.appendChild(platformMark(credentialSymbol(entry)));
-    btn.appendChild(el('span', 'entry-title', credentialTitle(entry, state.lang)));
-    const meta = el('span', 'entry-meta');
-    meta.appendChild(el('span', '', [entry.account, ...(entry.aliases || []), entry.name].filter(Boolean).join(' · ')));
-    btn.appendChild(meta);
-  } else if (entry.image) {
+  if (entry.image) {
     // 图片条目：缩略图 + 尺寸信息；点击复制（与文本一致，主动作在监听器里）。
     const thumb = el('img', 'entry-thumb');
     thumb.alt = t('entry.imageAlt');
@@ -209,10 +320,7 @@ function renderEntry(entry) {
   }
   btn.dataset.entryKey = entryKey(entry);
   btn.setAttribute('aria-pressed', String(entryKey(entry) === state.selectedId));
-  if (isSecretView()) {
-    // 密钥视图：点条目打开详情（显示引用、复制引用）。
-    btn.addEventListener('click', () => select(entry));
-  } else {
+  {
     // 历史/片段：核心动作是「点一下就复制到剪贴板」，一步到位。
     btn.addEventListener('click', async () => {
       try {
@@ -234,8 +342,6 @@ function renderEntry(entry) {
     wrap.appendChild(more);
     return wrap;
   }
-  wrap.appendChild(btn);
-  return wrap;
 }
 
 export function setView(view) {
@@ -310,26 +416,46 @@ export function renderDetail() {
   back.setAttribute('aria-label', t('action.back'));
   back.appendChild(el('span', 'back-icon', ''));
   head.appendChild(back);
-  const title = el('h2', null, isSecretView() ? credentialTitle(entry, state.lang) : entryTitle(entry));
-  if (isSecretView()) head.appendChild(platformMark(credentialSymbol(entry)));
-  head.appendChild(title);
-  pane.appendChild(head);
-
   if (isSecretView()) {
-    const metadata = el('dl', 'vault-fields');
-    for (const [label, value] of [['vault.platform', platformLabel(entry.platform, state.lang)], ['vault.account', entry.account], ['vault.reference', entry.reference]]) {
-      if (value) metadata.append(el('dt', '', t(label)), el('dd', '', value));
-    }
+    const parts = credentialParts(entry, state.lang);
+    head.classList.add('cred-head');
+    head.appendChild(platformMark(credentialSymbol(entry), parts.platform));
+    const words = el('div', 'hero-text');
+    words.append(el('h2', '', parts.platform), el('p', '', parts.purpose || parts.kind));
+    head.appendChild(words);
+    pane.appendChild(head);
+
     const field = el('div', 'vault-value');
-    field.append(el('span', 'value-label', t('vault.value')), el('span', 'masked-value', '••••　••••　••••'));
+    field.append(el('span', 'value-label', parts.kind || t('vault.value')), el('span', 'masked-value', '••••••••••••'));
+    const buttons = el('div', 'value-actions');
+    const copy = el('button', 'primary', t('vault.copyValue'));
+    copy.type = 'button';
+    copy.dataset.action = 'copy-secret';
+    buttons.append(copy);
     if (state.snapshot.native_reveal) {
-      const reveal = el('button', 'primary', t('vault.show'));
+      const reveal = el('button', '', t('vault.show'));
       reveal.type = 'button';
       reveal.dataset.action = 'show-secret';
-      field.append(reveal);
+      buttons.append(reveal);
     }
-    pane.append(field, metadata, secretActions());
+    field.append(buttons, el('p', 'hint', t('vault.clearHint')));
+
+    const metadata = el('dl', 'vault-fields');
+    for (const [label, value] of [['vault.account', parts.account], ['vault.note', parts.note], ['vault.platform', parts.platform], ['vault.kindLabel', entry.kind]]) {
+      if (value) metadata.append(el('dt', '', t(label)), el('dd', '', value));
+    }
+    const refRow = el('div', 'ref-row');
+    const refText = el('div', 'ref-text');
+    refText.append(el('span', 'value-label', t('vault.reference')), el('code', '', entry.reference));
+    if (entry.aliases?.length) refText.append(el('span', 'hint', t('vault.aliases', { list: entry.aliases.join(', ') })));
+    const copyRef = el('button', 'quiet', t('action.copyReference'));
+    copyRef.type = 'button';
+    copyRef.dataset.action = 'copy-reference';
+    refRow.append(refText, copyRef);
+    pane.append(field, metadata, refRow, secretActions());
   } else {
+    head.appendChild(el('h2', null, entryTitle(entry)));
+    pane.appendChild(head);
     const meta = el('p', 'detail-note', t('preview.saved', { time: formatWhen(entry.created_at) }));
     pane.appendChild(meta);
     const body = el('div', 'detail-body', '…');
@@ -349,15 +475,7 @@ export function renderDetail() {
 }
 
 function secretActions() {
-  const actions = el('div', 'actions');
-  const copyRef = el('button', '', t('action.copyReference'));
-  copyRef.type = 'button';
-  copyRef.dataset.action = 'copy-reference';
-  actions.appendChild(copyRef);
-  const copyVal = el('button', '', t('action.copySecretValue'));
-  copyVal.type = 'button';
-  copyVal.dataset.action = 'copy-secret';
-  actions.appendChild(copyVal);
+  const actions = el('div', 'actions danger-zone');
   const remove = el('button', 'quiet danger', t('action.remove'));
   remove.type = 'button';
   remove.dataset.action = 'delete-secret';

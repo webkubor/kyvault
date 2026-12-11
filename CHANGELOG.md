@@ -4,6 +4,26 @@
 
 ## [Unreleased]
 
+## 桌面版 0.5.0（macOS）
+
+> **一句话摘要**：找密码像找 App 一样：看平台 logo、平台名和用途，不再看变量名；菜单栏「查找密码…」输入「支付宝」回车就复制。
+> EN: Finding a password now works like finding an app: platform logos, names and purposes instead of variable names. “Find a Password…” in the menu bar: type “Alipay”, press Return, it’s copied.
+
+- 密码库改为按平台浏览：首页是带 logo 和数量的平台格子，点进去是这个平台的全部条目；最上面是最近用过的几条。
+  - EN: The password library is now organised by platform: a grid of platform logos with counts, each opening that platform’s entries, with recently used items on top.
+- 每一条直接写「平台 + 用途 + 类型 + 账号」，比如「支付宝 · 登录密码 · owner@…」；`secret://…` 引用名退到详情页底部，作为命令行和 Agent 用的副信息，可一键复制。
+  - EN: Each entry reads as platform, purpose, type and account, e.g. “Alipay · Password · owner@…”. The `secret://…` reference moves to the bottom of the detail view as a secondary, copyable detail for the CLI and agents.
+- 搜索支持中英文平台名（支付宝 / alipay、腾讯云 / tencent cloud）、账号、用途和备注；列表行悬停即可「复制」，复制后 30 秒自动清空剪贴板，不再多弹一次确认。
+  - EN: Search matches platform names in Chinese and English (支付宝 / Alipay, 腾讯云 / Tencent Cloud), accounts, purposes and notes. Hover a row to copy; the clipboard clears after 30 seconds, without an extra confirmation.
+- 新增 26 个平台 logo（GoDaddy、Supabase、Vercel、npm、Gmail、Hugging Face 等）和服务器、邮箱、手机等通用图标；没有 logo 的平台（AWS、腾讯云、企业微信等）显示品牌色字母徽标。图标随应用打包，不联网加载。
+  - EN: 26 new platform logos (GoDaddy, Supabase, Vercel, npm, Gmail, Hugging Face and more) plus generic icons for servers, email and phones. Platforms without a logo (AWS, Tencent Cloud, WeCom…) get a lettered badge in their brand colour. Icons ship with the app; nothing is fetched online.
+- 菜单栏第一项改为「查找密码…」（全局快捷键 ⌥⌘K）：弹出类似 Spotlight 的小面板，输入平台或账号，回车复制、⌘回车在主窗口用原生弹窗显示；Ky 处于隐藏状态时先在面板里解锁。
+  - EN: The menu bar now leads with “Find a Password…” (global shortcut ⌥⌘K): a Spotlight-style panel where you type a platform or account, press Return to copy or ⌘Return to show it in the main window’s native sheet. If Ky is hiding content, the panel asks you to unlock first.
+- 菜单栏列出最近用过的密码（只显示「平台 · 类型」标题，从不显示值），点一下复制；「最近复制」的剪贴板历史收进子菜单。
+  - EN: The menu bar lists recently used passwords by title only (“platform · type”, never the value); click to copy. Clipboard history moves into a “Recent Copies” submenu.
+- 打开 Ky 默认进入密码库；剪贴板历史移到侧栏「其他」分组。
+  - EN: Ky now opens on the password library; clipboard history moves to the sidebar’s “More” group.
+
 ## 桌面版 0.4.0（macOS）
 
 > **一句话摘要**：Ky 只管安全——密码、密钥和剪贴板里的敏感值；收集待发布内容的功能移到 Social Hub。

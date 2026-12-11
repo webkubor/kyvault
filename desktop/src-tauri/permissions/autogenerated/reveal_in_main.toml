@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-reveal-in-main"
+description = "Enables the reveal_in_main command without any pre-configured scope."
+commands.allow = ["reveal_in_main"]
+
+[[permission]]
+identifier = "deny-reveal-in-main"
+description = "Denies the reveal_in_main command without any pre-configured scope."
+commands.deny = ["reveal_in_main"]

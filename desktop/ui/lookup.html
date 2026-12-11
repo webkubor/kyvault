@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Ky</title>
+  <script src="appearance.js"></script>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="vault.css">
+  <link rel="stylesheet" href="lookup.css">
+  <script type="module" src="lookup.js"></script>
+</head>
+<body class="lookup">
+  <div class="lk-panel">
+    <div class="lk-search">
+      <span class="search-icon" aria-hidden="true"></span>
+      <input id="lk-query" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="lk-results" aria-autocomplete="list">
+      <img class="lk-logo" src="logo.png" alt="" width="20" height="20">
+    </div>
+    <div id="lk-locked" class="lk-locked" hidden>
+      <h2 id="lk-locked-title"></h2>
+      <p id="lk-locked-copy"></p>
+      <button id="lk-unlock" class="primary" type="button"></button>
+    </div>
+    <ul id="lk-results" class="lk-results" role="listbox"></ul>
+    <p id="lk-empty" class="lk-empty" hidden></p>
+    <footer class="lk-footer">
+      <span id="lk-status" role="status"></span>
+      <span class="lk-keys"><kbd>↩</kbd> <span id="lk-hint-copy"></span><kbd>⌘↩</kbd> <span id="lk-hint-show"></span><kbd>esc</kbd> <span id="lk-hint-close"></span></span>
+    </footer>
+  </div>
+</body>
+</html>

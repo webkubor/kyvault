@@ -1,0 +1,44 @@
+/* Lookup panel: one search field, one result list, keyboard first. */
+
+body.lookup { display: block; background: transparent; overflow: hidden; }
+.lk-panel {
+  height: 100vh; display: flex; flex-direction: column;
+  border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+  background: var(--surface); color: var(--text);
+}
+@supports ((backdrop-filter: blur(4px)) or (-webkit-backdrop-filter: blur(4px))) {
+  .lk-panel { background: color-mix(in srgb, var(--surface) 86%, transparent); -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6); }
+}
+
+.lk-search { display: flex; align-items: center; gap: var(--s3); padding: var(--s4) var(--s5); border-bottom: 1px solid var(--hairline); -webkit-app-region: drag; }
+.lk-search .search-icon { width: 18px; height: 18px; }
+.lk-search input { -webkit-app-region: no-drag; flex: 1; min-width: 0; border: 0; background: transparent; font-size: 20px; padding: 0; }
+.lk-search input:focus { outline: none; }
+.lk-search input::placeholder { color: var(--faint); }
+.lk-logo { border-radius: 5px; opacity: .9; }
+
+.lk-results { flex: 1; min-height: 0; overflow: auto; padding: var(--s2); }
+.lk-caption { padding: var(--s2) var(--s3) var(--s1); font-size: var(--t-xs); font-weight: 600; color: var(--muted); }
+.lk-option { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) var(--s3); min-height: 52px; border-radius: 9px; cursor: default; }
+.lk-option .platform-mark { --mark-size: 34px; }
+.lk-option .cred-text { flex: 1; }
+.lk-option[aria-selected="true"] { background: var(--accent); color: var(--accent-text); }
+.lk-option[aria-selected="true"] .cred-purpose, .lk-option[aria-selected="true"] .cred-meta { color: var(--accent-text); opacity: .85; }
+.lk-option[aria-selected="true"] .kind-chip { background: color-mix(in srgb, var(--accent-text) 18%, transparent); color: var(--accent-text); }
+.lk-show { min-height: 26px; font-size: var(--t-sm); visibility: hidden; }
+.lk-option[aria-selected="true"] .lk-show { visibility: visible; color: var(--accent-text); }
+
+.lk-empty { padding: var(--s6) var(--s5); color: var(--muted); font-size: var(--t-sm); }
+.lk-locked { display: grid; justify-items: start; gap: var(--s2); padding: var(--s6) var(--s5); }
+.lk-locked p { color: var(--muted); font-size: var(--t-sm); margin-bottom: var(--s2); }
+
+.lk-footer { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); padding: var(--s2) var(--s4); border-top: 1px solid var(--hairline); font-size: var(--t-xs); color: var(--muted); min-height: 34px; }
+.lk-keys { display: flex; align-items: center; gap: var(--s1); white-space: nowrap; }
+.lk-keys kbd { font: var(--t-xs) var(--font); padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); }
+.lk-keys span + kbd { margin-inline-start: var(--s2); }
+#lk-status { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--accent); font-weight: 600; }
+.lk-search input::-webkit-search-cancel-button { display: none; }
+/* The bright dark-theme accent is for small marks; a full row uses a tint instead. */
+:where(html[data-theme="dark"]) .lk-option[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 20%, var(--raised)); color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+:where(html[data-theme="dark"]) .lk-option[aria-selected="true"] :is(.cred-purpose, .cred-meta, .lk-show) { color: var(--muted); opacity: 1; }
+:where(html[data-theme="dark"]) .lk-option[aria-selected="true"] .kind-chip { background: var(--accent-soft); color: var(--accent); }

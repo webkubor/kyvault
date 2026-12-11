@@ -3,6 +3,8 @@
 mod account;
 mod commands;
 mod feedback;
+mod lookup;
+mod recent;
 mod repo_create;
 mod tray;
 mod workspace;
@@ -79,6 +81,17 @@ fn main() {
                 .is_err()
             {
                 eprintln!("Ky: global shortcut unavailable; use the tray or Dock.");
+            }
+            if app
+                .global_shortcut()
+                .on_shortcut(lookup::SHORTCUT, |app, _, event| {
+                    if event.state() == ShortcutState::Pressed {
+                        lookup::show(app, None);
+                    }
+                })
+                .is_err()
+            {
+                eprintln!("Ky: lookup shortcut unavailable; use the menu bar.");
             }
 
             // Present the window explicitly: a hidden-title transparent window
@@ -232,11 +245,16 @@ fn main() {
             kyvault::analytics::app_open();
             Ok(())
         })
-        .on_window_event(|window, event| {
-            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+        .on_window_event(|window, event| match event {
+            tauri::WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
                 let _ = window.hide();
             }
+            // Spotlight behaviour: the lookup panel goes away when it loses focus.
+            tauri::WindowEvent::Focused(false) if window.label() == lookup::LABEL => {
+                let _ = window.hide();
+            }
+            _ => {}
         })
         .invoke_handler(tauri::generate_handler![
             account::account_status,
@@ -276,6 +294,9 @@ fn main() {
             commands::check_update,
             commands::install_update,
             commands::get_entry_image,
+            lookup::lookup_index,
+            lookup::close_lookup,
+            lookup::reveal_in_main,
             feedback::submit_product_feedback,
             feedback::check_feedback_receipt
         ])

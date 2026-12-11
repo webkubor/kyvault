@@ -45,6 +45,9 @@ fn main() {
             "check_update",
             "install_update",
             "get_entry_image",
+            "lookup_index",
+            "close_lookup",
+            "reveal_in_main",
         ]),
     ))
     .expect("Ky build configuration");

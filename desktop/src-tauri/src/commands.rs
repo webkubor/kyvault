@@ -152,7 +152,7 @@ pub(super) fn active(state: &DesktopState) -> Result<MutexGuard<'_, Session>> {
 pub(super) fn vault() -> Result<Store> {
     Store::default_location().map_err(|_| "无法打开本地密钥库，请检查 ky doctor".into())
 }
-fn validate_reference(reference: &str) -> Result<()> {
+pub(crate) fn validate_reference(reference: &str) -> Result<()> {
     if reference.len() > 240
         || reference
             .chars()
@@ -319,20 +319,22 @@ pub async fn install_update(app: tauri::AppHandle, expected_version: String) -> 
     Ok(())
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Clone)]
 pub struct Secret {
-    account: String,
-    kind: String,
-    aliases: Vec<String>,
-    reference: String,
-    platform: String,
-    name: String,
+    pub(crate) account: String,
+    pub(crate) kind: String,
+    pub(crate) aliases: Vec<String>,
+    pub(crate) reference: String,
+    pub(crate) platform: String,
+    pub(crate) name: String,
 }
 #[derive(Serialize)]
 pub struct Snapshot {
     native_reveal: bool,
     entries: Vec<Entry>,
     secrets: Vec<Secret>,
+    /// Recently copied or revealed references, newest first.
+    recent: Vec<String>,
     monitoring: bool,
     guard_clear: bool,
     locked: bool,
@@ -345,33 +347,14 @@ fn read_snapshot(state: &DesktopState, session: &Session) -> Result<Snapshot> {
             native_reveal: cfg!(target_os = "macos"),
             entries: vec![],
             secrets: vec![],
+            recent: vec![],
             monitoring: false,
             guard_clear: false,
             locked: true,
             lang: load_prefs(state).lang,
         });
     }
-    let store = vault()?;
-    let aliases = kyvault::alias::Aliases::default_location()
-        .map_err(|_| "无法定位别名表")?
-        .load();
-    let mut by_ref = std::collections::HashMap::<String, Vec<String>>::new();
-    for (alias, reference) in aliases {
-        by_ref.entry(reference).or_default().push(alias);
-    }
-    let secrets = store
-        .list_secrets()
-        .map_err(|_| "读取密钥列表失败，请检查 ky doctor")?
-        .into_iter()
-        .map(|meta| Secret {
-            aliases: by_ref.remove(&meta.r#ref()).unwrap_or_default(),
-            reference: meta.r#ref(),
-            kind: meta.kind,
-            account: meta.account,
-            platform: meta.platform,
-            name: meta.name,
-        })
-        .collect();
+    let secrets = list_secrets()?;
     let entries = state
         .history
         .list()
@@ -383,11 +366,36 @@ fn read_snapshot(state: &DesktopState, session: &Session) -> Result<Snapshot> {
         entries,
         native_reveal: cfg!(target_os = "macos"),
         secrets,
+        recent: crate::recent::load(&state.data_root),
         monitoring: session.monitoring,
         guard_clear: load_prefs(state).guard_clear,
         lang: load_prefs(state).lang,
         locked: false,
     })
+}
+/// Credential metadata (no values) with their aliases.
+pub(crate) fn list_secrets() -> Result<Vec<Secret>> {
+    let store = vault()?;
+    let aliases = kyvault::alias::Aliases::default_location()
+        .map_err(|_| "无法定位别名表")?
+        .load();
+    let mut by_ref = std::collections::HashMap::<String, Vec<String>>::new();
+    for (alias, reference) in aliases {
+        by_ref.entry(reference).or_default().push(alias);
+    }
+    Ok(store
+        .list_secrets()
+        .map_err(|_| "读取密钥列表失败，请检查 ky doctor")?
+        .into_iter()
+        .map(|meta| Secret {
+            aliases: by_ref.remove(&meta.r#ref()).unwrap_or_default(),
+            reference: meta.r#ref(),
+            kind: meta.kind,
+            account: meta.account,
+            platform: meta.platform,
+            name: meta.name,
+        })
+        .collect())
 }
 #[tauri::command]
 pub fn snapshot(state: State<DesktopState>) -> Result<Snapshot> {
@@ -576,16 +584,26 @@ pub fn copy_reference(reference: String, state: State<DesktopState>) -> Result<(
 }
 #[tauri::command]
 pub fn show_secret(
+    app: tauri::AppHandle,
     window: tauri::WebviewWindow,
     reference: String,
     state: State<DesktopState>,
 ) -> Result<()> {
-    let _session = active(&state)?;
-    validate_reference(&reference)?;
+    reveal_on(&app, &window, &reference, &state)
+}
+/// Opens the AppKit reveal sheet on `window`; the value never enters the WebView.
+pub(crate) fn reveal_on(
+    app: &tauri::AppHandle,
+    window: &tauri::WebviewWindow,
+    reference: &str,
+    state: &DesktopState,
+) -> Result<()> {
+    let session = active(state)?;
+    validate_reference(reference)?;
     #[cfg(target_os = "macos")]
     {
         let value = vault()?
-            .get_secret(&reference)
+            .get_secret(reference)
             .map_err(|_| "密钥读取失败")?
             .ok_or("密钥不存在")?;
         let parent = window.ns_window().map_err(|_| "窗口不可用")?;
@@ -604,10 +622,12 @@ pub fn show_secret(
                 parent,
                 value.as_ptr(),
                 value.len(),
-                load_prefs(&state).lang == "en",
+                load_prefs(state).lang == "en",
             )
         };
+        drop(session);
         if shown {
+            used(app, state, reference);
             Ok(())
         } else {
             Err("当前窗口无法显示密钥".into())
@@ -615,22 +635,40 @@ pub fn show_secret(
     }
     #[cfg(not(target_os = "macos"))]
     {
-        let _ = window;
+        let _ = (app, window, session);
         Err("当前平台不支持原生查看".into())
     }
 }
+fn used(app: &tauri::AppHandle, state: &DesktopState, reference: &str) {
+    crate::recent::touch(&state.data_root, reference);
+    let _ = crate::tray::refresh(app);
+}
 #[tauri::command]
-pub fn copy_secret(reference: String, state: State<DesktopState>) -> Result<()> {
-    let mut session = active(&state)?;
-    validate_reference(&reference)?;
+pub fn copy_secret(
+    app: tauri::AppHandle,
+    reference: String,
+    state: State<DesktopState>,
+) -> Result<()> {
+    copy_secret_now(&app, &state, &reference)
+}
+/// Copies with the 30 s auto-clear and remembers the reference as recently used.
+pub(crate) fn copy_secret_now(
+    app: &tauri::AppHandle,
+    state: &DesktopState,
+    reference: &str,
+) -> Result<()> {
+    let mut session = active(state)?;
+    validate_reference(reference)?;
     let value = vault()?
-        .get_secret(&reference)
+        .get_secret(reference)
         .map_err(|_| "密钥读取失败")?
         .ok_or("密钥不存在")?;
     session.remember_secret(&value)?;
     let hash = fingerprint(&value);
     copy(value)?;
     session.clear_at = Some((Instant::now() + CLEAR_AFTER, hash));
+    drop(session);
+    used(app, state, reference);
     Ok(())
 }
 #[tauri::command]
@@ -886,6 +924,7 @@ pub fn delete_secret(reference: String, state: State<DesktopState>) -> Result<Sn
     vault()?
         .delete_secret(&reference)
         .map_err(|_| "密钥删除失败")?;
+    crate::recent::forget(&state.data_root, &reference);
     read_snapshot(&state, &session)
 }
 pub fn lock(app: &tauri::AppHandle) -> Result<()> {
@@ -911,14 +950,18 @@ pub fn lock_app(app: tauri::AppHandle) -> Result<()> {
     lock(&app)
 }
 #[tauri::command]
-pub fn unlock_app(state: State<DesktopState>) -> Result<Snapshot> {
+pub fn unlock_app(app: tauri::AppHandle, state: State<DesktopState>) -> Result<Snapshot> {
     let mut session = state.session.lock().map_err(|_| "会话不可用")?;
     session.locked = false;
     session.last_activity = Instant::now();
     // Re-read the persisted choice so unlocking never leaves capture in a
     // state the user cannot see in Settings.
     session.monitoring = load_prefs(&state).monitoring;
-    read_snapshot(&state, &session)
+    let snapshot = read_snapshot(&state, &session);
+    drop(session);
+    // The lookup panel can unlock too; the main window drops its cover.
+    let _ = app.emit("app-unlocked", ());
+    snapshot
 }
 #[tauri::command]
 pub fn clear_history(state: State<DesktopState>) -> Result<Snapshot> {

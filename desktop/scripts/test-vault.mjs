@@ -13,7 +13,7 @@ const apple = { platform: 'apple', name: 'work-apple-id-password', reference: 's
 for (const query of ['Apple 密码', '苹果 密码', 'work@example.test', 'team-login']) {
   assert.ok(matchesCredential(apple, query));
 }
-assert.equal(credentialTitle({ platform: 'custom', name: 'prod/db-user' }, 'zh-CN'), 'custom · prod db user');
+assert.equal(credentialTitle({ platform: 'custom', name: 'prod/db-user' }, 'zh-CN'), 'custom · prod · db user');
 console.log('旧引用、中英文名称、混合搜索、账号、别名及自定义平台验证通过');
 
 const {credentialSymbol} = await import('../ui/platform-icon.js');
@@ -30,3 +30,38 @@ for (const [entry, symbol] of [
 for (const [name,expected] of [['cmbc-card','cmbc'],['农业银行','abc'],['建行杭州支行','ccb'],['ICBC-password','icbc'],['银行账户','bank']]) {
   assert.equal(credentialSymbol({platform:'bank',name}),expected);
 }
+
+
+// 0.5.0: rows read like items — platform, what it is, account — not variable names.
+const { credentialParts, groupByPlatform, kindLabel, accountOf, platformLabel } = await import('../ui/vault.js');
+const login = { platform: 'alipay', name: 'login-password', kind: 'Password', reference: 'secret://alipay/login-password',
+  account: 'owner@example.test · 主账号，绑定手机' };
+assert.deepEqual(credentialParts(login, 'zh-CN'), { platform: '支付宝', purpose: '', kind: '登录密码',
+  account: 'owner@example.test', note: 'owner@example.test · 主账号，绑定手机' });
+assert.equal(credentialParts(login, 'en').platform, 'Alipay');
+for (const query of ['支付宝', 'alipay', 'ALIPAY', 'zfb', '登录密码', 'password', 'owner@example', '主账号']) {
+  assert.ok(matchesCredential(login, query), query);
+}
+const appleId = { platform: 'apple', name: 'owner-mail-apple-id-password', kind: '密码', account: 'owner@mail.example',
+  reference: 'secret://apple/owner-mail-apple-id-password' };
+assert.equal(credentialParts(appleId, 'zh-CN').purpose, 'Apple ID 密码', 'account words drop out of the purpose');
+const host = { platform: 'server', name: 'sg-prod/root-password', kind: 'Server Field', account: '', reference: 'secret://server/sg-prod/root-password' };
+assert.deepEqual([credentialParts(host, 'zh-CN').platform, credentialParts(host, 'zh-CN').purpose, credentialParts(host, 'zh-CN').kind],
+  ['服务器', 'sg-prod · root 密码', '服务器信息']);
+assert.ok(matchesCredential(host, '服务器 root'));
+const handle = { platform: 'twitter', name: 'dev-access-secret', kind: 'API Secret', account: '@fixtureDev · OAuth 1.0a', reference: 'secret://twitter/dev-access-secret' };
+assert.equal(accountOf(handle), '@fixtureDev');
+assert.equal(credentialParts(handle, 'zh-CN').platform, 'X');
+for (const [kind, zh] of [['Recovery Codes', '恢复码'], ['SSH Private Key', '私钥'], ['Personal Access Token', '访问令牌'], ['Odd Kind', 'Odd Kind']]) {
+  assert.equal(kindLabel(kind, 'zh-CN'), zh);
+}
+assert.equal(platformLabel('tencentcloud', 'zh-CN'), '腾讯云');
+assert.ok(matchesCredential({ platform: 'tencent-cloud', name: 'main', kind: 'API Key', reference: 'secret://tencent-cloud/main' }, '腾讯云'));
+const groups = groupByPlatform([login, appleId, host, handle, { ...handle, platform: 'x', reference: 'secret://x/other' }], 'zh-CN');
+assert.equal(groups.length, 4);
+assert.deepEqual([groups[0].key, groups[0].entries.length], ['x', 2], 'twitter and x share one platform group, busiest first');
+for (const entry of [login, appleId, host, handle]) {
+  const shown = JSON.stringify(credentialParts(entry, 'zh-CN'));
+  assert.ok(!shown.includes('secret://'), 'the reference never becomes the headline');
+}
+console.log('平台名、用途、类型、账号提取、中英文平台搜索与平台分组验证通过');

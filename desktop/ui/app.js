@@ -8,7 +8,7 @@
 // copy survives anywhere.
 
 const { messages, state, $, $$, el, setStatus, snapshotReady, setError, setFormError, setConfirmText, invoke, listen, isComposing, readPref, writePref } = await import('./core.js');
-const { setView, renderList, renderDetail, renderNoBridge, relocalizeDynamic, closeDetail, revealEntry } = await import('./render.js');
+const { setView, renderList, renderDetail, renderNoBridge, relocalizeDynamic, closeDetail, revealEntry, selectCredential, leavePlatform } = await import('./render.js');
 const { t, applyLanguage, syncLanguageFromSnapshot, currentLang, LANG_KEY, onLanguageChanged } = await import('./lang.js');
 
 const workspaceViews = new Set(['private']);
@@ -37,8 +37,7 @@ function lockView() {
   clearHome();
   clearAccount();
   closeWorkspace();
-  $('#vault-platform').replaceChildren();
-  $('#vault-platform-row').hidden = true;
+  state.platform = '';
   epoch++;
   state.locked = true;
   state.snapshot = null;
@@ -352,11 +351,8 @@ $('#detail').addEventListener('click', async (e) => {
     try { await invoke('show_secret', { reference }); } catch { setError('err.generic'); }
     return;
   }
-  if (command === 'copy-secret') {
-    if (await confirm('confirm.copySecret.title', 'confirm.copySecret.copy', 'confirm.copySecret.label')) {
-      await action('copy_secret', { reference }, 'status.secretCopied');
-    }
-  }
+  // Copy is an explicit click with the 30 s auto-clear; no extra confirmation.
+  if (command === 'copy-secret') await action('copy_secret', { reference }, 'status.secretCopied');
   if (command === 'delete-secret' && await confirm('confirm.deleteSecret.title', 'confirm.deleteSecret.copy', 'confirm.deleteSecret.label', { ref: reference })) {
     await action('delete_secret', { reference }, 'status.secretDeleted');
   }
@@ -508,12 +504,14 @@ $('#do-update').addEventListener('click', async () => {
 });
 function filterCollection() {
   state.filter = $('#search').value;
-  state.platform = $('#vault-platform').value;
   renderList();
   if (state.selectedId && !$$('.entry').some(row => row.dataset.entryKey === state.selectedId)) closeDetail();
 }
 $('#search').addEventListener('input', filterCollection);
-$('#vault-platform').addEventListener('change', filterCollection);
+window.addEventListener('ky-copy-secret', event => {
+  const reference = event.detail?.reference;
+  if (reference) action('copy_secret', { reference }, 'status.secretCopied');
+});
 $('#capture').addEventListener('click', async () => {
   captureErrorShown = false;
   const ok = await action('capture_clipboard', {}, 'status.captured');
@@ -597,8 +595,9 @@ document.addEventListener('keydown', (e) => {
       }
     }
   }
-  if (e.key === 'Escape' && state.selectedId && !document.querySelector('dialog[open]')) {
-    closeDetail();
+  if (e.key === 'Escape' && !document.querySelector('dialog[open]')) {
+    if (state.selectedId) closeDetail();
+    else if (e.target === document.body || !e.target.matches('input, textarea, select')) leavePlatform();
   }
 });
 
@@ -609,8 +608,7 @@ if (readPref('ky.toolbarCollapsed', '0') === '1') {
   $('main').classList.add('collapsed');
   $('#collapse-toolbar').setAttribute('aria-expanded', 'false');
 }
-setView('home');
-renderHome(state.snapshot);
+setView('vault');
 
 if (desktop) {
   const checkOnResume = () => { if (!document.hidden) void checkUpdate(false); };
@@ -637,6 +635,20 @@ if (desktop) {
   Promise.all([
     listen('history-changed', () => { if (!document.hidden) refresh(); }),
     listen('app-locked', lockView),
+    // The lookup panel unlocked the session; drop the cover here too.
+    listen('app-unlocked', async () => {
+      if (!state.locked) return;
+      state.locked = false;
+      $('#locked').close();
+      await refresh();
+    }),
+    // "Show" in the lookup panel opens the credential here before the native sheet appears.
+    listen('focus-credential', async event => {
+      if (typeof event.payload !== 'string' || state.locked) return;
+      await navigate('vault');
+      await refresh();
+      selectCredential(event.payload);
+    }),
     listen('capture-error', () => {
       // Show a real error instead of silently pretending the capture worked.
       // The backend pauses monitoring when this fires.

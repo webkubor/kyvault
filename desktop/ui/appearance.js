@@ -20,6 +20,8 @@
   document.addEventListener('DOMContentLoaded', () => {
     const picker = document.querySelector('#appearance');
     const compact = document.querySelector('#appearance-select');
+    // The lookup panel follows the theme but has no picker.
+    if (!picker || !compact) return;
     function syncControls() {
       picker.querySelector('input[value="' + mode + '"]').checked = true;
       compact.value = mode;
