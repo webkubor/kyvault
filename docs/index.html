@@ -4,22 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>Ky for Mac · 本地密码管理与私密闪记 | Kyvault CLI</title>
-  <meta name="description" content="Ky 在 Mac 本地加密保存密码和私密图文，支持快捷键闪记、分享图片卡片，无需注册 Ky 账号。开发者可用 Kyvault CLI 通过别名将 API Key 或 Token 注入子进程。">
-  <meta name="keywords" content="Mac 密码管理器, 私密闪记, 本地加密, 图文收藏, API Key 管理, Token 管理, local-first, password manager, secret manager, private notes, CLI">
+  <title>Ky for Mac · 本地密码管理与剪贴板保护 | Kyvault CLI</title>
+  <meta name="description" content="Ky 在 Mac 本地加密保存密码和私密笔记；复制到密钥时提醒、隐藏并按时清空剪贴板，无需注册 Ky 账号。开发者可用 Kyvault CLI 通过别名将 API Key 或 Token 注入子进程。">
+  <meta name="keywords" content="Mac 密码管理器, 剪贴板保护, 本地加密, 私密笔记, API Key 管理, Token 管理, local-first, password manager, secret manager, private notes, CLI">
   <meta name="author" content="webkubor">
   <link rel="author" href="https://github.com/webkubor">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Ky for Mac · 本地密码管理与私密闪记 | Kyvault CLI">
-  <meta property="og:description" content="Ky 在 Mac 本地加密保存密码和私密图文，支持快捷键闪记、分享图片卡片，无需注册 Ky 账号。开发者可用 Kyvault CLI 通过别名将 API Key 或 Token 注入子进程。">
+  <meta property="og:title" content="Ky for Mac · 本地密码管理与剪贴板保护 | Kyvault CLI">
+  <meta property="og:description" content="Ky 在 Mac 本地加密保存密码和私密笔记；复制到密钥时提醒、隐藏并按时清空剪贴板，无需注册 Ky 账号。开发者可用 Kyvault CLI 通过别名将 API Key 或 Token 注入子进程。">
   <meta property="og:image" content="https://webkubor.github.io/kyvault/assets/desktop/social.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Ky for Mac 私人工具工作台的桌面界面">
   <meta property="og:url" content="https://webkubor.github.io/kyvault/">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Ky for Mac · 本地密码管理与私密闪记 | Kyvault CLI">
-  <meta name="twitter:description" content="Ky 在 Mac 本地加密保存密码和私密图文，支持快捷键闪记、分享图片卡片，无需注册 Ky 账号。开发者可用 Kyvault CLI 通过别名将 API Key 或 Token 注入子进程。">
+  <meta name="twitter:title" content="Ky for Mac · 本地密码管理与剪贴板保护 | Kyvault CLI">
+  <meta name="twitter:description" content="Ky 在 Mac 本地加密保存密码和私密笔记；复制到密钥时提醒、隐藏并按时清空剪贴板，无需注册 Ky 账号。开发者可用 Kyvault CLI 通过别名将 API Key 或 Token 注入子进程。">
   <meta name="twitter:image" content="https://webkubor.github.io/kyvault/assets/desktop/social.png">
   <meta name="twitter:image:alt" content="Ky for Mac 私人工具工作台的桌面界面">
   <link rel="icon" href="assets/ky-logo.png" type="image/png">
@@ -32,8 +32,8 @@
   "name": "Ky for Mac",
   "applicationCategory": "SecurityApplication",
   "operatingSystem": "macOS (Apple Silicon)",
-  "description": "本地加密的密码管理与私密闪记工具，支持图文收藏和分享卡片。",
-  "downloadUrl": "https://github.com/webkubor/kyvault/releases/download/desktop-v0.3.10/Ky_0.3.10_aarch64.dmg"
+  "description": "本地加密的密码管理与剪贴板保护工具，复制到密钥时提醒并按时清空。",
+  "downloadUrl": "https://github.com/webkubor/kyvault/releases/download/desktop-v0.4.0/Ky_0.4.0_aarch64.dmg"
 }
   </script>
   <script type="application/ld+json">
@@ -76,17 +76,17 @@
     <section class="desktop-intro" id="top" aria-labelledby="desktop-title">
       <div class="desktop-pitch">
         <p class="desktop-name" lang="en">Ky for Mac</p>
-        <h1 id="desktop-title">本地密码库与<wbr><span class="desktop-title-unit">私密闪记</span></h1>
-        <p class="desktop-lede">按平台找密码，按 ⌥⌘N 记下想法，把选中的图文复制成分享卡片。内容在 Mac 本地加密，无需注册 Ky 账号。</p>
+        <h1 id="desktop-title">本地密码库与<wbr><span class="desktop-title-unit">剪贴板保护</span></h1>
+        <p class="desktop-lede">按平台找密码。复制到 API Key、私钥或密码时，Ky 会提醒你存进密码库，历史里隐藏原文，并按时清空剪贴板。内容在 Mac 本地加密，无需注册 Ky 账号。</p>
         <p class="desktop-lede">开发者可用 Kyvault 命令行，通过别名给工具传入 API Key 和 Token。</p>
         <div class="hero-actions">
-          <a class="button primary" href="https://github.com/webkubor/kyvault/releases/download/desktop-v0.3.10/Ky_0.3.10_aarch64.dmg">下载 Mac 版（Apple Silicon）<span aria-hidden="true">↓</span></a>
+          <a class="button primary" href="https://github.com/webkubor/kyvault/releases/download/desktop-v0.4.0/Ky_0.4.0_aarch64.dmg">下载 Mac 版（Apple Silicon）<span aria-hidden="true">↓</span></a>
           <a class="button secondary" href="https://github.com/webkubor/kyvault/releases/tag/v2.8.5">下载命令行版</a>
           <a class="button" href="ky://open">已安装？打开 Ky</a>
         </div>
-        <p class="hero-meta">首次安装用 DMG；已装好可点「打开 Ky」唤起应用，或在「更新日志」内升级。链接只把窗口叫到前面，Ky 不读取其中的内容。<a href="https://github.com/webkubor/kyvault/releases/tag/desktop-v0.3.10">0.3.10 版本说明</a></p>
+        <p class="hero-meta">首次安装用 DMG；已装好可点「打开 Ky」唤起应用，或在「更新日志」内升级。链接只把窗口叫到前面，Ky 不读取其中的内容。<a href="https://github.com/webkubor/kyvault/releases/tag/desktop-v0.4.0">0.4.0 版本说明</a></p>
       </div>
-      <a class="desktop-preview" href="assets/desktop/home-motion.png" aria-label="查看工作台首页原图"><img src="assets/desktop/home-motion.png" alt="Ky 工作台首页，汇总凭据、私密收藏和想法草稿的数量" fetchpriority="high"></a>
+      <a class="desktop-preview" href="assets/desktop/home-motion.png" aria-label="查看工作台首页原图"><img src="assets/desktop/home-motion.png" alt="Ky 工作台首页，汇总凭据和私密收藏" fetchpriority="high"></a>
     </section>
     <section class="desktop-gallery" aria-label="Mac 桌面功能">
       <figure>
@@ -95,12 +95,11 @@
       </figure>
       <figure>
         <figcaption>
-          <h2>收藏私密图文</h2>
-          <p>笔记和配图保存在本机。分享时，从草稿里勾选段落和配图，生成分享卡片。</p>
-          <p>复制卡片图片，粘贴到 X 等社交平台，或导出为 PNG。也可以导出 HTML，让对方离线阅读，再把反馈发回给你。</p>
-          <p><a href="assets/desktop/card.png">查看导出的 PNG 卡片</a></p>
+          <h2>私密笔记</h2>
+          <p>不想放进密码字段的私密内容，写成加密笔记存在本机，锁定后看不到。</p>
+          <p>想收集灵感、整理成图文再发出去，用 Social Hub；Ky 只管保密。</p>
         </figcaption>
-        <a href="assets/desktop/private.png" aria-label="查看私密收藏原图"><img loading="lazy" src="assets/desktop/private.png" alt="Ky 的私密图文收藏界面"></a>
+        <a href="assets/desktop/private.png" aria-label="查看私密收藏原图"><img loading="lazy" src="assets/desktop/private.png" alt="Ky 的私密收藏界面"></a>
       </figure>
     </section>
     <section class="hero" id="cli" aria-labelledby="hero-title">
