@@ -11,7 +11,7 @@
 
 | Choose your tool | What you can do | Download |
 | --- | --- | --- |
-| **Ky for Mac** | Find a password; get warned when you copy a secret, with the entry hidden and the clipboard cleared on time; keep encrypted private notes. | [Mac 0.4.0 · Apple Silicon (arm64)](https://github.com/webkubor/kyvault/releases/download/desktop-v0.4.0/Ky_0.4.0_aarch64.dmg) |
+| **Ky for Mac** | Find a password; get warned when you copy a secret, with the entry hidden and the clipboard cleared on time; keep encrypted private notes. | [Mac 0.5.0 · Apple Silicon (arm64)](https://github.com/webkubor/kyvault/releases/download/desktop-v0.5.0/Ky_0.5.0_aarch64.dmg) |
 | **Kyvault CLI** | Pass an API key or token to a child process by alias. Your command contains only the alias. | [CLI 2.8.5 · macOS, Linux, Windows](https://github.com/webkubor/kyvault/releases/tag/v2.8.5) |
 
 [Website](https://webkubor.github.io/kyvault/) · [中文](README.md)
