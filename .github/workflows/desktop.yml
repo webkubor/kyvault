@@ -11,8 +11,14 @@ env:
   KYVAULT_NO_TELEMETRY: "1"
 
 jobs:
-  macos:
-    runs-on: macos-latest
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, core-tests: '--all-features' }
+          - { os: windows-latest, core-tests: '--lib --all-features' }
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,43 +38,22 @@ jobs:
         working-directory: desktop
       - run: cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
         working-directory: desktop/src-tauri
-      - run: cargo test --all-features
+      - run: cargo test ${{ matrix.core-tests }}
         working-directory: rust
-      - name: Bundle app (smoke build, no updater signing)
-        run: >-
-          npm run build -- --bundles app --config '{"bundle":{"createUpdaterArtifacts":false,"macOS":{"signingIdentity":"-"}}}'
-        working-directory: desktop
-      - name: Verify Ky.app signature and no microphone entitlement
-        working-directory: desktop
-        run: |
-          app=src-tauri/target/release/bundle/macos/Ky.app
-          codesign --verify --deep --strict "$app"
-          ! codesign --display --entitlements - "$app" 2>/dev/null | grep -q audio-input
 
-  windows:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: desktop/package-lock.json
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: |
-            rust
-            desktop/src-tauri
-      - run: npm ci && npm run check
-        working-directory: desktop
-      - run: cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
-        working-directory: desktop/src-tauri
-      - run: cargo test --lib --all-features
-        working-directory: rust
-      - name: Bundle NSIS installer (smoke build, no updater signing)
-        run: >-
-          npm run build -- --bundles nsis --config '{"bundle":{"createUpdaterArtifacts":false}}'
-        working-directory: desktop
+  # 冒烟包统一走共享模板：https://github.com/webkubor/app-ci
+  bundle:
+    needs: check
+    uses: webkubor/app-ci/.github/workflows/tauri-bundle.yml@v1
+    with:
+      desktop-dir: desktop
+      package-manager: npm
+      platforms: macos-arm64,windows-x64
+      rust-cache-workspaces: |
+        rust
+        desktop/src-tauri
+      # Ky 不该申请麦克风权限：打包后核对 entitlements 里没有 audio-input。
+      post-build: |
+        if [ "$BUNDLES" = app ]; then
+          ! codesign --display --entitlements - "$BUNDLE_DIR/macos/Ky.app" 2>/dev/null | grep -q audio-input
+        fi
