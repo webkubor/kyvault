@@ -420,10 +420,7 @@ button.loading::after { content: ""; position: absolute; inset: 0; margin: auto;
 .sidebar-bottom { padding-top: var(--s3); }
 .sidebar-bottom .nav-item { width: 100%; }
 .nav-item, .sidebar-action { min-height: 34px; }
-.nav-item[data-view=private] .nav-icon,
-.nav-item[data-view=drafts] .nav-icon,
-.nav-item[data-view=shares] .nav-icon,
-.nav-item[data-view=feedback] .nav-icon { mask: var(--glyph) center / contain no-repeat; }
+.nav-item[data-view=private] .nav-icon { mask: var(--glyph) center / contain no-repeat; }
 main[data-view=vault] .entry { grid-template-columns: 34px minmax(0,1fr); column-gap: var(--s3); }
 .entry .platform-mark { grid-row: span 2; }
 .platform-mark { flex: none; width: 34px; display: grid; place-items: center; align-self: center; height: 34px; background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius); color: var(--muted); font: 600 var(--t-sm) var(--mono); }
@@ -442,9 +439,6 @@ main[data-view=vault] .entry-meta { overflow: hidden; white-space: nowrap; }
   .sidebar-bottom .nav-item::after { content: none; }
 }
 .nav-item[data-view=private] { --glyph: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%207h14v10H3z%20M6%207V5a4%204%200%20018%200v2%20M10%2011v2%22/%3E%3C/svg%3E"); }
-.nav-item[data-view=drafts] { --glyph: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2015l1-4L14%202l3%203-9%209-4%201z%20M3%2018h14%22/%3E%3C/svg%3E"); }
-.nav-item[data-view=shares] { --glyph: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M10%2013V2%20M6%206l4-4%204%204%20M5%209H3v8h14V9h-2%22/%3E%3C/svg%3E"); }
-.nav-item[data-view=feedback] { --glyph: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M2%203h16v11H8l-4%204v-4H2z%20M6%207h8%20M6%2010h5%22/%3E%3C/svg%3E"); }
 
 #vault-platform-row { display: flex; align-items: center; gap: var(--s2); margin: 0 var(--s6) var(--s3); color: var(--muted); font-size: var(--t-sm); }
 #vault-platform { color: var(--text); max-width: 100%; }

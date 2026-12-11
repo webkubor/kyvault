@@ -26,6 +26,7 @@ pub mod panel;
 pub mod providers;
 pub mod registry;
 pub mod requests;
+pub mod secret_guard;
 pub mod store;
 pub mod tui;
 pub mod ui;

@@ -1,29 +1,13 @@
 fn main() {
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
         println!("cargo:rerun-if-changed=src/secret_sheet.m");
-        println!("cargo:rerun-if-changed=src/flash.m");
-        println!("cargo:rerun-if-changed=src/flash_feedback.m");
-        println!("cargo:rustc-link-lib=framework=UniformTypeIdentifiers");
-        println!("cargo:rerun-if-changed=src/ky_dictation.m");
-        println!("cargo:rerun-if-changed=src/ky_dictation.h");
-        println!("cargo:rustc-link-lib=framework=AVFoundation");
-        println!("cargo:rustc-link-lib=framework=Speech");
         cc::Build::new()
             .file("src/secret_sheet.m")
-            .file("src/flash.m")
-            .file("src/ky_dictation.m")
-            .file("src/flash_feedback.m")
             .flag("-fobjc-arc")
             .compile("ky_secret_sheet");
     }
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(
         tauri_build::AppManifest::new().commands(&[
-            "flash_browser_setup",
-            "flash_sound",
-            "flash_choose_app",
-            "flash_apps",
-            "flash_app_rule",
-            "flash_history",
             "touch_activity",
             "account_status",
             "account_login",
@@ -35,11 +19,10 @@ fn main() {
             "workspace_read",
             "workspace_save",
             "workspace_delete",
-            "export_workspace_file",
-            "copy_share_png",
-            "export_share_png",
             "snapshot",
             "capture_clipboard",
+            "secret_candidate",
+            "set_guard_clear",
             "set_monitoring",
             "preview_text",
             "save_text",

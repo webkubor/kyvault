@@ -1,6 +1,6 @@
 <h1 align="center"><img src="desktop/ui/logo.png" width="36" height="36" alt=""> Kyvault</h1>
 
-<p align="center"><strong>macOS 与 Windows 本地密码库与私密闪记，也是开发者的命令行密钥管理工具。无需注册 Ky 账号。</strong></p>
+<p align="center"><strong>macOS 与 Windows 本地密码库和剪贴板安全工具，也是开发者的命令行密钥管理工具。无需注册 Ky 账号。</strong></p>
 
 <p align="center">
   <a href="https://github.com/webkubor/kyvault/actions/workflows/test.yml"><img src="https://github.com/webkubor/kyvault/actions/workflows/test.yml/badge.svg?branch=main" alt="CLI tests"></a>
@@ -11,20 +11,16 @@
 
 | 选哪个 | 可以做什么 | 下载 |
 | --- | --- | --- |
-| **Ky 桌面版** | 按平台查密码，按 ⌥⌘N 记下想法，把选中的图文复制为分享卡片。 | [Mac 0.3.10 · Apple Silicon（arm64）](https://github.com/webkubor/kyvault/releases/download/desktop-v0.3.10/Ky_0.3.10_aarch64.dmg) |
+| **Ky 桌面版** | 按平台查密码；剪贴板里复制了密钥会提醒、隐藏并按时清空；私密笔记加密存在本机。 | [Mac 0.3.10 · Apple Silicon（arm64）](https://github.com/webkubor/kyvault/releases/download/desktop-v0.3.10/Ky_0.3.10_aarch64.dmg) |
 | **Kyvault 命令行** | 通过别名把 API Key 或 Token 传给子进程，命令里只写别名。 | [CLI 2.8.5 · macOS、Linux、Windows](https://github.com/webkubor/kyvault/releases/tag/v2.8.5) |
 
 [官网](https://webkubor.github.io/kyvault/) · [English](README.en.md)
 
-左键点 Mac 菜单栏的 Ky 图标，可以打字、听写，也可以粘贴文字或图片。按 ⌘↩ 存入「私密收藏」。打开收藏，点「用作想法草稿」，就能编辑副本并选段分享。
-
-点击「听写」时，如果 Ky 的麦克风或语音识别权限已被拒绝，Ky 会打开 macOS「系统设置」中对应的权限页。返回速记浮窗后，可以继续编辑原来的内容。
+从桌面版 0.4.0 起，Ky 只管安全：密码、密钥和剪贴板里的敏感值。闪记、网页收藏、想法草稿和复制卡片已移到 Social Hub；以前存的草稿和分享仍在「私密收藏」里，可以查看和删除。
 
 按 ⌘K 打开命令面板，输入页面、操作或主题的名字直接跳转。网页上的 `ky://` 链接会把 Ky 的窗口叫到前面；链接只用来叫出窗口，Ky 不读取其中的路径和参数。
 
 ![按 ⌘K 打开的命令面板](docs/assets/desktop/0.3.10/command-palette.png)
-
-![速记浮窗中输入了读书会开场笔记，底部可粘贴、听写或保存](docs/assets/desktop/0.3.7/tray-zh.png)
 
 <details>
 <summary>查看 0.3.6 应用内更新演示</summary>
@@ -39,11 +35,11 @@ https://github.com/user-attachments/assets/bf222d0b-031a-44d5-8692-9b95b9b40a6d
 
 ## 在 Mac 上开始
 
-- **记想法**　按 ⌥⌘N 直接写，⌘↩ 存到「私密收藏」。读网页时也可以选中文字，右键收进闪记。[按网站自动收藏](desktop/browser/README.md)
 - **查密码**　在「我的密钥」搜平台和用途，例如「支付宝 私钥」。点开凭证就能查看原值。
-- **分享图文**　选好草稿中的段落和配图，点「复制卡片」即可粘贴到支持图片的编辑器。
+- **剪贴板密钥提醒**　复制了 API Key、令牌、私钥或 `password=` 配置，剪贴板历史默认隐藏这条，点「存入密钥」就能收进密码库；剪贴板 30 秒没变会自动清空（可在设置里关闭）。
+- **私密收藏**　在主窗口点「新建」，写只存在本机的加密笔记，可附原图。
 
-密码库可以同步到自己的 GitHub 或 GitLab 私有仓库。主密钥和私密图文留在本机。[桌面版使用说明](desktop/README.md)
+密码库可以同步到自己的 GitHub 或 GitLab 私有仓库。主密钥和私密收藏留在本机。[桌面版使用说明](desktop/README.md)
 
 ## 在终端使用
 

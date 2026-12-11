@@ -61,7 +61,7 @@
   /* Ky's K key-cut from desktop/brand/mark.svg. */
   clip-path: polygon(24.2% 18.8%,36.7% 18.8%,36.7% 43.8%,59.8% 18.8%,76.2% 18.8%,48.8% 48%,75.8% 77.3%,59.8% 77.3%,59.8% 71.1%,53.9% 71.1%,53.9% 64.8%,36.7% 46.5%,36.7% 81.3%,24.2% 81.3%);
 }
-.ky-home-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); margin-block: var(--s6); }
+.ky-home-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); margin-block: var(--s6); }
 #home .ky-home-card {
   display: flex;
   flex-direction: column;

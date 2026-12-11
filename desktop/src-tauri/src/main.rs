@@ -2,13 +2,8 @@
 
 mod account;
 mod commands;
-mod export;
 mod feedback;
-mod flash;
-#[cfg(target_os = "macos")]
-mod flash_socket;
 mod repo_create;
-mod share_png;
 mod tray;
 mod workspace;
 
@@ -26,14 +21,6 @@ pub fn show(app: &tauri::AppHandle) {
 }
 
 fn main() {
-    #[cfg(target_os = "macos")]
-    if std::env::args()
-        .nth(1)
-        .is_some_and(|arg| arg == "chrome-extension://fkgfhoglncnijiadgohpgnjllphjcibg/")
-    {
-        flash::native::browser();
-        return;
-    }
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -71,42 +58,9 @@ fn main() {
                 data_root,
             });
 
-            #[cfg(target_os = "macos")]
-            {
-                flash::native::setup(app.handle());
-                if app
-                    .global_shortcut()
-                    .on_shortcut("Command+Option+N", |app, _, event| {
-                        if event.state() == ShortcutState::Pressed {
-                            flash::native::open(app);
-                        }
-                    })
-                    .is_err()
-                {
-                    eprintln!("Ky: quick note shortcut unavailable");
-                }
-            }
             let mut tray = TrayIconBuilder::with_id("main")
                 .tooltip("Ky · 本地工作台")
                 .on_menu_event(|app, event| tray::on_menu_event(app, event.id.as_ref()));
-            #[cfg(target_os = "macos")]
-            {
-                use tauri::tray::{MouseButton, MouseButtonState, TrayIconEvent};
-                tray = tray
-                    .show_menu_on_left_click(false)
-                    .on_tray_icon_event(|tray, event| {
-                        if matches!(
-                            event,
-                            TrayIconEvent::Click {
-                                button: MouseButton::Left,
-                                button_state: MouseButtonState::Up,
-                                ..
-                            }
-                        ) {
-                            flash::native::open(tray.app_handle());
-                        }
-                    });
-            }
             if let Some(icon) = app.default_window_icon() {
                 tray = tray.icon(icon.clone());
             }
@@ -183,8 +137,6 @@ fn main() {
                         // the user's monitoring choice survives in prefs.json.
                         session.locked = true;
                         drop(session);
-                        #[cfg(target_os = "macos")]
-                        flash::native::lock(&handle);
                         let _ = handle.emit("app-locked", ());
                         let _ = tray::refresh(&handle);
                         continue;
@@ -208,7 +160,7 @@ fn main() {
                     let change = clipboard_change();
                     let changed = change.is_none() || change != previous_change;
                     previous_change = change;
-                    if !session.monitoring || !changed || share_png::clipboard_is_share() {
+                    if !session.monitoring || !changed {
                         continue;
                     }
                     if clipboard.is_none() {
@@ -227,11 +179,8 @@ fn main() {
                             let source = frontmost_app();
                             match state.history.capture(&text, source.as_deref()) {
                                 Ok(_) => {
+                                    commands::guard_clipboard(&state, &mut session, &text);
                                     drop(session);
-                                    #[cfg(target_os = "macos")]
-                                    if let Some(generation) = change {
-                                        flash::automatic(&state, generation, &text);
-                                    }
                                     let _ = handle.emit("history-changed", ());
                                     let _ = tray::refresh(&handle);
                                     continue;
@@ -290,12 +239,6 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            flash::flash_browser_setup,
-            flash::flash_sound,
-            flash::flash_choose_app,
-            flash::flash_apps,
-            flash::flash_app_rule,
-            flash::flash_history,
             account::account_status,
             account::account_login,
             repo_create::account_create,
@@ -306,12 +249,11 @@ fn main() {
             workspace::workspace_read,
             workspace::workspace_save,
             workspace::workspace_delete,
-            export::export_workspace_file,
-            share_png::copy_share_png,
-            share_png::export_share_png,
             commands::touch_activity,
             commands::snapshot,
             commands::capture_clipboard,
+            commands::secret_candidate,
+            commands::set_guard_clear,
             commands::set_monitoring,
             commands::preview_text,
             commands::save_text,

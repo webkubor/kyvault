@@ -24,6 +24,8 @@ const MAX_HEADER: usize = 4096;
 const MAX_CONTENT: usize = (6 * MAX_BODY + 4 * MAX_ORIGINAL.div_ceil(3) + 512).div_ceil(3) * 4;
 const PNG_PREFIX: &str = "data:image/png;base64,";
 
+/// Drafts, Shares and Feedback are legacy kinds: their files stay readable and
+/// deletable in the private collection, but no new ones are created.
 #[derive(Copy, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
@@ -31,6 +33,17 @@ pub enum Kind {
     Drafts,
     Shares,
     Feedback,
+}
+
+const LIBRARY: [Kind; 4] = [Kind::Private, Kind::Drafts, Kind::Shares, Kind::Feedback];
+
+/// Creating is private-only; legacy drafts may still be edited in place.
+fn writable(kind: Kind, id: &Option<String>) -> Result<()> {
+    ensure!(
+        kind == Kind::Private || (kind == Kind::Drafts && id.is_some()),
+        WorkspaceError("想法草稿和分享已移到 Social Hub，这里只保留旧内容")
+    );
+    Ok(())
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -45,6 +58,7 @@ pub struct Document {
 pub struct Summary {
     id: String,
     title: String,
+    kind: Kind,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -269,7 +283,12 @@ impl Store {
         Ok((header, file))
     }
 
+    #[cfg(test)]
     fn list(&self, kind: Kind) -> Result<Vec<Summary>> {
+        self.list_kinds(&[kind])
+    }
+
+    fn list_kinds(&self, kinds: &[Kind]) -> Result<Vec<Summary>> {
         let mut rows = Vec::new();
         for entry in fs::read_dir(&self.dir)? {
             let path = entry?.path();
@@ -281,12 +300,13 @@ impl Store {
                 .and_then(|s| s.to_str())
                 .ok_or_else(|| anyhow!("invalid id"))?;
             let (header, file) = self.header(id)?;
-            if header.kind == kind {
+            if kinds.contains(&header.kind) {
                 rows.push((
                     file.metadata()?.modified()?,
                     Summary {
                         id: header.id,
                         title: header.title,
+                        kind: header.kind,
                     },
                 ));
             }
@@ -373,58 +393,9 @@ impl Store {
     }
 }
 
-pub fn save_flash(
-    state: &DesktopState,
-    text: &str,
-    source: Option<&str>,
-    automatic: bool,
-) -> Result<(), String> {
-    save_flash_content(state, text, source, automatic, String::new())
-}
-
-pub fn save_flash_content(
-    state: &DesktopState,
-    text: &str,
-    source: Option<&str>,
-    automatic: bool,
-    image: String,
-) -> Result<(), String> {
-    let session = state.session.lock().map_err(|_| "会话不可用")?;
-    // The screen cover is a display mask for the main window; quick notes and
-    // browser captures keep saving while it is on. Only secret suppression and
-    // the automatic-capture opt-out can refuse a note.
-    if session.is_sensitive(text)
-        || (automatic && (!session.monitoring || kyvault::desktop::needs_mask(text)))
-    {
-        return Err("内容受保护，未收藏".into());
-    }
-    let mut title: String = text
-        .trim()
-        .lines()
-        .next()
-        .unwrap_or_default()
-        .chars()
-        .filter(|c| !c.is_control())
-        .take(64)
-        .collect();
-    if title.is_empty() && !image.is_empty() {
-        title = if crate::commands::load_prefs(state).lang == "en" {
-            "Image".into()
-        } else {
-            "图片".into()
-        };
-    }
-    let body = source.map_or_else(|| text.to_owned(), |s| format!("{text}\n\n{s}"));
-    with_store(&state.data_root, |store| {
-        store.save(Kind::Private, None, title, body, image)
-    })
-    .map(|_| ())
-    .map_err(|_| "未能保存闪记".into())
-}
-
 #[tauri::command(async)]
-pub fn workspace_list(state: State<'_, DesktopState>, kind: Kind) -> Result<Vec<Summary>, String> {
-    guarded(&state, |store| store.list(kind))
+pub fn workspace_list(state: State<'_, DesktopState>) -> Result<Vec<Summary>, String> {
+    guarded(&state, |store| store.list_kinds(&LIBRARY))
 }
 #[tauri::command(async)]
 pub fn workspace_read(
@@ -443,7 +414,10 @@ pub fn workspace_save(
     body: String,
     image: String,
 ) -> Result<String, String> {
-    guarded(&state, |store| store.save(kind, id, title, body, image))
+    guarded(&state, |store| {
+        writable(kind, &id)?;
+        store.save(kind, id, title, body, image)
+    })
 }
 #[tauri::command(async)]
 pub fn workspace_delete(
@@ -480,89 +454,61 @@ mod tests {
     }
 
     #[test]
-    fn flash_is_private_and_saves_while_covered() {
+    fn legacy_documents_stay_listed_readable_and_deletable() {
         let root = tempfile::tempdir().unwrap();
-        let state = state(root.path());
-        let body = "窗边想到的测试想法\n第二行";
-        save_flash(&state, body, Some("example.test"), false).unwrap();
-        with_store(root.path(), |store| {
-            let notes = store.list(Kind::Private)?;
-            assert_eq!(notes.len(), 1);
-            assert_eq!(notes[0].title, "窗边想到的测试想法");
-            assert_eq!(
-                store.read(Kind::Private, &notes[0].id)?.body,
-                format!("{body}\n\nexample.test")
-            );
-            assert!(!fs::read(store.path(&notes[0].id)?)?
-                .windows(12)
-                .any(|w| w == b"example.test"));
-            Ok(())
+        // Simulate files written by 0.3.x before drafts and shares moved out.
+        let (draft, share, feedback) = with_store(root.path(), |s| {
+            Ok((
+                save(s, Kind::Drafts, None, "old draft", "draft body")?,
+                save(s, Kind::Shares, None, "old share", "share body")?,
+                save(s, Kind::Feedback, None, "old share", "{}")?,
+            ))
         })
         .unwrap();
-        state.session.lock().unwrap().locked = true;
-        save_flash(&state, "遮挡时想到的", None, false).unwrap();
-        with_store(root.path(), |store| {
-            assert_eq!(store.list(Kind::Private)?.len(), 2);
+        with_store(root.path(), |s| {
+            let note = save(s, Kind::Private, None, "note", "secure body")?;
+            let rows = s.list_kinds(&LIBRARY)?;
+            assert_eq!(rows.len(), 4);
+            for (id, kind) in [
+                (&note, Kind::Private),
+                (&draft, Kind::Drafts),
+                (&share, Kind::Shares),
+                (&feedback, Kind::Feedback),
+            ] {
+                assert!(rows.iter().any(|r| &r.id == id && r.kind == kind));
+            }
+            assert_eq!(s.read(Kind::Drafts, &draft)?.body, "draft body");
+            assert_eq!(s.read(Kind::Shares, &share)?.body, "share body");
+            // Legacy drafts remain editable in place; their kind is unchanged.
+            writable(Kind::Drafts, &Some(draft.clone()))?;
+            save(s, Kind::Drafts, Some(draft.clone()), "old draft", "edited")?;
+            assert_eq!(s.read(Kind::Drafts, &draft)?.body, "edited");
+            s.delete(Kind::Shares, &share)?;
+            assert_eq!(s.list_kinds(&LIBRARY)?.len(), 3);
             Ok(())
         })
         .unwrap();
     }
 
     #[test]
-    fn image_only_flash_round_trips_and_saves_while_covered() {
+    fn only_private_notes_can_be_created() {
+        assert!(writable(Kind::Private, &None).is_ok());
+        assert!(writable(Kind::Private, &Some("x".into())).is_ok());
+        for kind in [Kind::Drafts, Kind::Shares, Kind::Feedback] {
+            assert!(writable(kind, &None).is_err());
+        }
+        assert!(writable(Kind::Shares, &Some("x".into())).is_err());
+        assert!(writable(Kind::Feedback, &Some("x".into())).is_err());
+        // The command path refuses new drafts before touching the store.
         let root = tempfile::tempdir().unwrap();
         let state = state(root.path());
-        let image = format!(
-            "{PNG_PREFIX}{}",
-            STANDARD.encode(sample(image::ImageFormat::Png))
-        );
-        save_flash_content(&state, "", None, false, image.clone()).unwrap();
-        with_store(root.path(), |store| {
-            let notes = store.list(Kind::Private)?;
-            assert_eq!(notes.len(), 1);
-            assert!(!notes[0].title.is_empty());
-            let note = store.read(Kind::Private, &notes[0].id)?;
-            assert!(note.body.is_empty());
-            assert_eq!(note.image, image);
-            Ok(())
-        })
-        .unwrap();
-        state.session.lock().unwrap().locked = true;
-        save_flash_content(&state, "遮挡时的想法", None, false, image).unwrap();
-        with_store(root.path(), |store| {
-            assert_eq!(store.list(Kind::Private)?.len(), 2);
-            Ok(())
-        })
-        .unwrap();
-    }
-
-    #[cfg(target_os = "macos")]
-    #[test]
-    fn browser_bridge_acknowledges_committed_notes_while_covered() {
-        let root = tempfile::tempdir_in("/tmp").unwrap();
-        let shared = std::sync::Arc::new(state(root.path()));
-        let writer = shared.clone();
-        crate::flash_socket::serve(root.path(), move |text| {
-            save_flash(&writer, text, None, false).is_ok()
-        })
-        .unwrap();
-        assert!(
-            crate::flash_socket::send(root.path(), "选区\n\nhttps://example.test/post").unwrap()
-        );
-        shared.session.lock().unwrap().locked = true;
-        assert!(crate::flash_socket::send(root.path(), "遮挡时的选区").unwrap());
-        with_store(root.path(), |store| {
-            let notes = store.list(Kind::Private)?;
-            assert_eq!(notes.len(), 2);
-            // Newest first: the note saved while covered leads the list.
-            assert_eq!(
-                store.read(Kind::Private, &notes[0].id)?.body,
-                "遮挡时的选区"
-            );
-            assert_eq!(
-                store.read(Kind::Private, &notes[1].id)?.body,
-                "选区\n\nhttps://example.test/post"
-            );
+        let refused = guarded(&state, |store| {
+            writable(Kind::Drafts, &None)?;
+            store.save(Kind::Drafts, None, "t".into(), "b".into(), String::new())
+        });
+        assert!(refused.unwrap_err().contains("Social Hub"));
+        with_store(root.path(), |s| {
+            assert!(s.list_kinds(&LIBRARY)?.is_empty());
             Ok(())
         })
         .unwrap();

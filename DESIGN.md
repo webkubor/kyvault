@@ -5,8 +5,10 @@ Source of truth: this file + the shipped assets in `desktop/ui/`.
 
 ## 1. Scope
 
-Ky desktop is a local clipboard, credential, private collection and idea-sharing
-surface for the **kyvault** CLI. It is **not** the website (`docs/`). The desktop
+Ky desktop is a local credential, clipboard (with secret alerts) and private
+collection surface for the **kyvault** CLI. Since 0.4.0 quick notes, web
+clipping, idea drafts and share cards live in Social Hub; legacy drafts, shares
+and feedback stay listed read-mostly in the private collection. It is **not** the website (`docs/`). The desktop
 app is a static vanilla HTML/CSS/JS bundle served inside **Tauri 2**. No
 bundler, no build step, no framework, no network calls.
 
@@ -84,7 +86,8 @@ macOS chrome: the sidebar reserves 30px at the top for the traffic lights,
 
 - The window opens at 1024×680 and supports 680×480. Recent history, private work and sharing are separate destinations. The sidebar uses a short label plus a monochrome symbol for each destination. Compact windows keep the icons and their accessible names.
 - At 940px and above the vault list and the selected credential share the window. Narrow windows open a detail sheet. Returning to the list restores focus to the selected row. The reveal control opens an AppKit sheet, keeping the credential value out of the WebView.
-- Private documents display their titles in the list. Opening a document reveals its text and image. Sharing starts from a draft with every paragraph and image unchecked. Preview shows only the selection. The exported file carries the immutable share identifier so returned feedback can find that exact version.
+- Private documents display their titles in the list; legacy kinds carry a muted label. Opening a document reveals its text and image. Only private notes can be created; legacy drafts stay editable, shares and feedback are read-only.
+- History entries the Rust secret guard flags show only their type (never a line of the value) and offer "Save to vault", which prefills the existing credential dialog.
 - These decisions use Apple's [sidebar guidance](https://developer.apple.com/design/human-interface-guidelines/sidebars), W3C's [visible focus guidance](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html) and [interaction motion guidance](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html).
 
 - **Search bar** (Cmd/Ctrl+F): plain Cmd/Ctrl+F focuses the current list’s

@@ -6,23 +6,18 @@ const copy = {
   title: ['私人工具工作台', 'Personal workbench'],
   vault: ['查密码', 'Find a password'],
   private: ['存私密图文', 'Save a private note'],
-  drafts: ['分享想法', 'Share an idea'],
-  feedback: ['查看反馈', 'View feedback'],
   account: ['仓库连接', 'Repository connection'],
   secrets: ['已存凭据', 'Credentials'],
   notes: ['私密收藏', 'Private entries'],
-  ideas: ['想法草稿', 'Idea drafts'],
   pending: ['正在读取', 'Loading'],
   missing: ['数量不可用', 'Count unavailable'],
 };
 const cards = [
-  ['vault', 'secrets'], ['private', 'notes'], ['drafts', 'ideas'],
+  ['vault', 'secrets'], ['private', 'notes'],
 ];
 const paths = {
   vault: 'M14 4a5 5 0 1 1-1.2 9.85L7 20H3v-4l6.15-5.8A5 5 0 0 1 14 4ZM16 7.8h.01',
   private: 'M5 3.5h14a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5ZM4 16l5-5 4 4 3-3 4 4M15.5 8h.01',
-  drafts: 'm3 10 18-7-6.5 18-4-7.5L3 10Zm7.5 3.5L21 3',
-  feedback: 'M4 4.5h16v12H9l-5 4v-16ZM8 9h8m-8 4h5',
   account: 'M9 15l6-6m-5-2 2-2a4.2 4.2 0 0 1 6 6l-2 2m-2 4-2 2a4.2 4.2 0 0 1-6-6l2-2',
 };
 let page;
@@ -78,7 +73,7 @@ function mount(root) {
     grid.append(card);
   }
   const links = el('div', 'ky-home-links');
-  for (const view of ['feedback', 'account']) {
+  for (const view of ['account']) {
     const link = button(view, 'ky-home-link');
     link.append(icon(view), label('span', '', view));
     links.append(link);
@@ -124,14 +119,12 @@ export async function renderHome(snapshot) {
   // The document counts only change through workspace views; fetch on entry.
   if (!entering) return;
   const request = ++revision;
-  await Promise.all(['private', 'drafts'].map(async kind => {
-    const node = page.counts[kind];
-    count(node, null, true);
-    let rows;
-    try { rows = await invoke('workspace_list', { kind }); }
-    catch { /* An unavailable list has no known count. */ }
-    if (request === revision) count(node, rows);
-  }));
+  const node = page.counts.private;
+  count(node, null, true);
+  let rows;
+  try { rows = await invoke('workspace_list'); }
+  catch { /* An unavailable list has no known count. */ }
+  if (request === revision) count(node, rows);
 }
 
 export function clearHome() {

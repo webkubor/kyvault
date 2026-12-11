@@ -1,11 +1,12 @@
 import { $, el, formField, invoke, state } from './core.js';
 import { onLanguageChanged } from './lang.js';
-import { notifyToast } from './toast.js';
-import { writeShareCard, pasteDestinations } from './workspace-card-actions.js';
 import { w } from './workspace-copy.js';
-import { offlinePage, parseFeedback, originalFromFile, sharePng, validImage, validOriginal } from './workspace-files.js';
+import { originalFromFile, validOriginal } from './workspace-files.js';
 
-const views = ['private', 'drafts', 'shares', 'feedback'];
+// 私密收藏只新建 private。drafts/shares/feedback 是 0.3.x 留下的旧文档：
+// 照常列出、可读、可删，旧草稿可原地编辑，但不再新建。
+const views = ['private'];
+const legacyLabel = {drafts: 'legacyDraft', shares: 'legacyShare', feedback: 'legacyFeedback'};
 let current;
 let view;
 let confirmLeave;
@@ -67,22 +68,12 @@ export function closeWorkspace() {
   root.hidden = true;
 }
 
-export async function openWorkspace(next, id, privateSourceId) {
+export async function openWorkspace(next) {
   closeWorkspace();
   if (state.locked || !views.includes(next)) return;
   view = next;
   $('#workspace').hidden = false;
-  const fromPrivate = next === 'drafts' && privateSourceId;
-  if (!id && !fromPrivate) return list();
-  const page = screen();
-  page.panel.append(button('back', () => list()));
-  message(page, 'loading');
-  await run(page, async () => {
-    const record = fromPrivate ? await read('private', privateSourceId) : await read(next, id);
-    if (!live(page)) return;
-    if (fromPrivate) editor('drafts', undefined, record);
-    else detail(next, record);
-  });
+  return list();
 }
 
 function screen() {
@@ -132,25 +123,6 @@ function content(parent, record) {
     parent.append(img);
   }
 }
-function shareCard(record, heading) {
-  const article = el('article', 'wk-share');
-  const copy = el('div', 'wk-share-copy');
-  copy.append(heading);
-  if (record.body) copy.append(el('p', 'wk-body', record.body));
-  article.append(copy);
-  if (validImage(record.image)) {
-    const photo = el('img', 'wk-share-photo');
-    photo.src = record.image;
-    photo.alt = w('image');
-    article.append(photo);
-  }
-  return article;
-}
-function shareSurface(record, heading, page, getSaved, note) {
-  const section = el('section', 'wk-share-surface');
-  section.append(shareActions(page, getSaved), label('p', note, 'wk-muted'), shareCard(record, heading));
-  return section;
-}
 function read(kind, id) { return invoke('workspace_read', {kind, id}); }
 function save(kind, record) {
   return invoke('workspace_save', {kind, id: record.id ?? null, title: record.title, body: record.body, image: record.image || ''});
@@ -159,38 +131,22 @@ export function refreshPrivateList() {
   if (!state.locked) return current?.refreshPrivate?.();
 }
 
-async function list(pickDraft = false) {
+async function list() {
   const page = screen();
-  const kind = pickDraft ? 'drafts' : view;
-  const toolbar = el('div', 'wk-actions');
-  if (pickDraft) toolbar.append(button('back', () => list()), label('h2', 'chooseDraft'));
-  else if (kind === 'shares') toolbar.append(button('chooseDraft', () => list(true), true));
-  else if (kind === 'feedback') toolbar.append(importControl(page));
-  else {
-    toolbar.classList.add('wk-library-intro');
-    toolbar.append(label('p', kind === 'private' ? 'privateHint' : 'draftHint'),
-      button(kind === 'private' ? 'newPrivate' : 'newDraft', () => editor(kind), true));
-  }
+  const toolbar = el('div', 'wk-actions wk-library-intro');
+  toolbar.append(label('p', 'privateHint'), button('newPrivate', () => editor('private'), true));
   const query = el('input');
   query.type = 'search';
   query.disabled = true;
-  const searchKey = pickDraft ? 'pickDraft' : kind;
-  query.value = searches.get(searchKey) || '';
-  const rows = el('div', kind === 'shares' ? 'wk-list wk-share-list' : 'wk-list');
-  const library = !pickDraft && (kind === 'private' || kind === 'drafts');
-  if (library) {
-    page.panel.classList.add('wk-library');
-    rows.classList.add('wk-library-rows');
-  }
-  const searchLabel = library ? (kind === 'private' ? 'privateSearch' : 'draftSearch') : 'search';
-  const searchField = field(searchLabel, query);
-  if (library) {
-    const box = el('span', 'wk-library-search');
-    const icon = el('span', 'search-icon');
-    icon.setAttribute('aria-hidden', 'true');
-    box.append(icon, query);
-    searchField.append(box);
-  }
+  query.value = searches.get(view) || '';
+  const rows = el('div', 'wk-list wk-library-rows');
+  page.panel.classList.add('wk-library');
+  const searchField = field('privateSearch', query);
+  const box = el('span', 'wk-library-search');
+  const icon = el('span', 'search-icon');
+  icon.setAttribute('aria-hidden', 'true');
+  box.append(icon, query);
+  searchField.append(box);
   page.panel.append(toolbar, searchField, rows);
   message(page, 'loading');
   let entries = [];
@@ -198,29 +154,31 @@ async function list(pickDraft = false) {
   const render = () => {
     rows.replaceChildren();
     for (const entry of entries.filter(r => r.title.toLowerCase().includes(query.value.trim().toLowerCase()))) {
-      const row = el('button', 'wk-row', entry.title);
+      const row = el('button', 'wk-row');
+      row.append(el('span', 'wk-row-title', entry.title));
+      if (legacyLabel[entry.kind]) row.append(label('span', legacyLabel[entry.kind], 'wk-muted'));
       row.onclick = () => run(page, async () => {
-        const record = await read(kind, entry.id);
-        if (live(page)) pickDraft ? selectContent(record) : detail(kind, record);
+        const record = await read(entry.kind, entry.id);
+        if (live(page)) detail(entry.kind, record);
       });
       rows.append(row);
     }
     if (!rows.childElementCount) {
       const filtered = Boolean(query.value.trim());
-      rows.append(label('p', filtered ? 'noMatches' : 'empty_' + kind, 'wk-muted'));
+      rows.append(label('p', filtered ? 'noMatches' : 'empty_private', 'wk-muted'));
       if (filtered) rows.append(button('clearSearch', () => {
         query.value = '';
-        searches.delete(searchKey);
+        searches.delete(view);
         render();
         query.focus();
       }));
     }
   };
-  query.oninput = () => { searches.set(searchKey, query.value); render(); };
+  query.oninput = () => { searches.set(view, query.value); render(); };
   async function reload(initial = false) {
     const request = ++revision;
     try {
-      const latest = await invoke('workspace_list', {kind});
+      const latest = await invoke('workspace_list');
       if (!live(page) || request !== revision) return;
       entries = latest;
       render();
@@ -233,87 +191,41 @@ async function list(pickDraft = false) {
       page.status.append(button('retry', () => reload()));
     }
   }
-  if (kind === 'private') page.refreshPrivate = () => reload();
+  page.refreshPrivate = () => reload();
   await reload(true);
 }
 
-function toast(key, kind = 'success') {
-  notifyToast(() => w(key), {kind, id: 'workspace-' + key});
-}
-
-function shareActions(page, getSaved) {
-  function action(key, perform) {
-    return button(key, () => run(page, async () => {
-      try {
-        const snapshot = await getSaved();
-        if (live(page)) await perform(snapshot);
-      } catch (err) {
-        if (!live(page)) return;
-        message(page);
-        toast(err?.message === 'cardTooLong' || err === 'cardTooLong' ? 'cardTooLong' : 'shareFailed', 'error');
-      }
-    }), key === 'copyCard');
-  }
-  async function png(snapshot, copy) {
-    message(page, 'drawing');
-    const done = await writeShareCard(snapshot, copy, () => live(page));
-    if (!live(page)) return;
-    message(page);
-    if (done) toast(copy ? 'cardCopied' : 'cardSaved');
-  }
-  const controls = el('div', 'wk-share-actions');
-  const html = action('export', async snapshot => {
-    const saved = await invoke('export_workspace_file', {name: 'ky-share.html', content: offlinePage(snapshot)});
-    if (live(page) && saved) toast('exported');
-  });
-  html.classList.add('quiet');
-  controls.append(bar(action('copyCard', snapshot => png(snapshot, true)), action('savePng', snapshot => png(snapshot, false)), html), pasteDestinations(label));
-  return controls;
-}
-
-function navigateWorkspace(detail) {
-  window.dispatchEvent(new CustomEvent('workspace-navigate', {detail}));
+function legacyBody(kind, record) {
+  if (kind !== 'feedback') return record;
+  try { return {body: JSON.parse(record.body).comment || ''}; }
+  catch { return {body: ''}; }
 }
 
 function detail(kind, record) {
   const page = screen();
-  const back = {private: 'returnPrivate', drafts: 'returnDrafts'};
-  const actions = bar(button(back[kind] || 'hide', () => list()));
+  const actions = bar(button('returnPrivate', () => list()));
   const heading = el('h2', '', record.title);
   heading.tabIndex = -1;
-  page.panel.append(actions, kind === 'shares' ? shareSurface(record, heading, page, () => record, 'plain') : heading);
+  page.panel.append(actions, heading);
+  if (legacyLabel[kind]) page.panel.append(label('p', 'legacyNote', 'wk-muted'));
   heading.focus();
-  if (kind === 'feedback') {
-    try {
-      const feedback = JSON.parse(record.body);
-      content(page.panel, {body: feedback.comment});
-      actions.append(button('original', () => run(page, async () => {
-        const original = await read('shares', feedback.shareId);
-        if (live(page)) detail('shares', original);
-      }, 'missingShare')));
-    } catch { message(page, 'invalidFeedback'); }
-    return;
-  }
-  if (kind === 'shares') return;
-  content(page.panel, record);
-  actions.append(button(kind === 'drafts' ? 'continueEdit' : 'edit', () => editor(kind, record)), button('delete', () => run(page, async () => {
+  content(page.panel, legacyBody(kind, record));
+  // 旧草稿仍可原地编辑；旧分享和反馈只读，只能删除。
+  if (kind === 'private' || kind === 'drafts') actions.append(button('edit', () => editor(kind, record)));
+  actions.append(button('delete', () => run(page, async () => {
     if (!await confirmAction('deleteQuestion', 'delete') || !live(page)) return;
     await invoke('workspace_delete', {kind, id: record.id});
     if (live(page)) await list();
   })));
-  if (kind === 'private') actions.append(button('useAsDraft', () =>
-    navigateWorkspace({view: 'drafts', privateSourceId: record.id}), true));
-  if (kind === 'drafts') actions.append(button('choose', () => selectContent(record), true));
 }
 
-function editor(kind, existing, privateSource) {
+function editor(kind, existing) {
   const page = screen();
   const title = el('input');
   const body = el('textarea');
-  const initial = existing || privateSource;
-  title.value = initial?.title || '';
-  body.value = initial?.body || '';
-  let image = initial?.image || null;
+  title.value = existing?.title || '';
+  body.value = existing?.body || '';
+  let image = existing?.image || null;
   const preview = el('div');
   const file = el('input');
   file.type = 'file';
@@ -343,8 +255,7 @@ function editor(kind, existing, privateSource) {
   const cancel = button('cancel', async () => {
     if (!await canLeaveWorkspace() || !live(page)) return;
     page.dirty = false;
-    if (privateSource) navigateWorkspace({view: 'private', id: privateSource.id});
-    else if (existing) detail(kind, existing);
+    if (existing) detail(kind, existing);
     else list();
   });
   const submit = button('save', () => run(page, async () => {
@@ -353,81 +264,12 @@ function editor(kind, existing, privateSource) {
     if (new TextEncoder().encode(record.title).length > 512 || /[\u0000-\u001f\u007f-\u009f]/u.test(record.title) || new TextEncoder().encode(record.body).length > 1024 * 1024) return message(page, 'size');
     record.id = await save(kind, record);
     if (live(page)) {
-      const filter = searches.get(kind)?.trim().toLowerCase();
-      if (filter && !record.title.toLowerCase().includes(filter)) searches.delete(kind);
+      const filter = searches.get(view)?.trim().toLowerCase();
+      if (filter && !record.title.toLowerCase().includes(filter)) searches.delete(view);
       detail(kind, record);
     }
   }), true);
-  if (privateSource) page.panel.append(label('p', 'draftFromPrivate', 'wk-muted'));
   page.panel.append(field('title', title), field('body', body), label('p', 'imageHint', 'wk-muted'), field('attach', file), preview, bar(cancel, submit));
   update();
   title.focus();
-}
-
-function selectContent(draft, selected = new Set()) {
-  const page = screen();
-  const paragraphs = draft.body.split(/\n\s*\n/).filter(p => p.trim());
-  page.panel.append(el('h2', '', draft.title));
-  function option(id, text, image) {
-    const wrapper = el('label', 'wk-option');
-    const checkbox = el('input');
-    checkbox.type = 'checkbox';
-    checkbox.checked = selected.has(id);
-    checkbox.onchange = () => checkbox.checked ? selected.add(id) : selected.delete(id);
-    wrapper.append(checkbox);
-    const sample = el('span', 'wk-body', text);
-    if (image) content(sample, {image});
-    wrapper.append(sample);
-    page.panel.append(wrapper);
-  }
-  paragraphs.forEach((p, i) => option(i, p));
-  if (validOriginal(draft.image)) {
-    page.panel.append(label('p', 'shareImageHint', 'wk-muted'));
-    option('image', w('image'), draft.image);
-  }
-  page.panel.append(bar(button('back', () => view === 'drafts' ? detail('drafts', draft) : list(true)), button('preview', () => run(page, async () => {
-    if (!selected.size) return message(page, 'pick');
-    const snapshot = {title: draft.title, body: paragraphs.filter((_, i) => selected.has(i)).join('\n\n'),
-      image: selected.has('image') ? await sharePng(draft.image) : ''};
-    if (!live(page)) return;
-    const preview = screen();
-    let id;
-    async function savedSnapshot() {
-      // Preserve the version id on cancellation or retry after a successful save.
-      if (!id) id = await save('shares', snapshot);
-      if (live(preview)) return read('shares', id);
-    }
-    preview.panel.append(shareSurface(snapshot, el('h2', '', snapshot.title), preview, savedSnapshot, 'autoSnapshot'),
-      bar(button('back', () => selectContent(draft, selected)), button('snapshot', () => run(preview, async () => {
-        const saved = await savedSnapshot();
-        if (!live(preview)) return;
-        detail('shares', saved);
-        if (view !== 'shares') navigateWorkspace({view: 'shares', id});
-      }))));
-  }, 'badImage'), true)));
-}
-
-function importControl(page) {
-  const file = el('input');
-  file.type = 'file';
-  file.accept = '.json,application/json';
-  file.onchange = () => {
-    const source = file.files[0];
-    file.value = '';
-    if (!source) return;
-    run(page, async () => {
-      let feedback;
-      try { feedback = await parseFeedback(source); }
-      catch { return message(page, 'invalidFeedback'); }
-      if (!live(page)) return;
-      const shares = await invoke('workspace_list', {kind: 'shares'});
-      if (!live(page)) return;
-      const share = shares.find(row => row.id === feedback.shareId);
-      if (!share) return message(page, 'missingShare');
-      const record = {title: share.title, body: JSON.stringify(feedback), image: null};
-      record.id = await save('feedback', record);
-      if (live(page)) { detail('feedback', record); toast('feedbackImported'); }
-    });
-  };
-  return field('import', file);
 }

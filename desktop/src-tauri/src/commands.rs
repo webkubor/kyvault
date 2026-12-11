@@ -26,6 +26,12 @@ pub struct DesktopState {
 pub struct Prefs {
     pub lang: String,
     pub monitoring: bool,
+    /// Clear a copied value the secret guard flags after the 30 s window.
+    #[serde(default = "enabled")]
+    pub guard_clear: bool,
+}
+fn enabled() -> bool {
+    true
 }
 impl Default for Prefs {
     fn default() -> Self {
@@ -34,6 +40,7 @@ impl Default for Prefs {
             // Clipboard history is the product. It is on by default and the
             // user turns it off explicitly in Settings.
             monitoring: true,
+            guard_clear: true,
         }
     }
 }
@@ -100,6 +107,17 @@ impl Default for Session {
 pub fn fingerprint(text: &str) -> [u8; 32] {
     Sha256::digest(text.trim().as_bytes()).into()
 }
+/// How long a copied secret may stay on the system clipboard.
+pub const CLEAR_AFTER: Duration = Duration::from_secs(30);
+/// After a captured copy: if it looks like a secret and the user keeps the
+/// guard on, schedule the existing auto-clear for it. Returns whether it did.
+pub fn guard_clipboard(state: &DesktopState, session: &mut Session, text: &str) -> bool {
+    if !load_prefs(state).guard_clear || kyvault::secret_guard::detect(text).is_none() {
+        return false;
+    }
+    session.clear_at = Some((Instant::now() + CLEAR_AFTER, fingerprint(text)));
+    true
+}
 impl Session {
     /// Checks exact values and individual lines. This is not arbitrary substring
     /// detection: an embedded unlabelled secret still requires user review.
@@ -157,14 +175,22 @@ pub struct Entry {
     source: Option<String>,
     /// 图片条目：宽/高/PNG 字节数。像素数据由 get_entry_image 单独取。
     image: Option<kyvault::desktop::ImageMeta>,
+    /// 剪贴板密钥提醒：疑似密钥的类型标签（只给标签，值由 secret_candidate 单独取）。
+    secret_kind: Option<&'static str>,
 }
 impl From<HistoryEntry> for Entry {
     fn from(e: HistoryEntry) -> Self {
+        let secret_kind = e
+            .image
+            .is_none()
+            .then(|| kyvault::secret_guard::detect(&e.text).map(|hit| hit.kind))
+            .flatten();
         Self {
+            secret_kind,
+            redacted: e.redacted || secret_kind.is_some(),
             id: e.id,
             created_at: e.created_at,
             text: e.text,
-            redacted: e.redacted,
             snippet: e.name,
             version: e.version,
             source: e.source,
@@ -308,6 +334,7 @@ pub struct Snapshot {
     entries: Vec<Entry>,
     secrets: Vec<Secret>,
     monitoring: bool,
+    guard_clear: bool,
     locked: bool,
     /// Active interface language, persisted in the local preferences file.
     lang: String,
@@ -319,6 +346,7 @@ fn read_snapshot(state: &DesktopState, session: &Session) -> Result<Snapshot> {
             entries: vec![],
             secrets: vec![],
             monitoring: false,
+            guard_clear: false,
             locked: true,
             lang: load_prefs(state).lang,
         });
@@ -356,6 +384,7 @@ fn read_snapshot(state: &DesktopState, session: &Session) -> Result<Snapshot> {
         native_reveal: cfg!(target_os = "macos"),
         secrets,
         monitoring: session.monitoring,
+        guard_clear: load_prefs(state).guard_clear,
         lang: load_prefs(state).lang,
         locked: false,
     })
@@ -386,7 +415,7 @@ pub fn preview_text(
 }
 #[tauri::command]
 pub fn capture_clipboard(state: State<DesktopState>) -> Result<Snapshot> {
-    let session = active(&state)?;
+    let mut session = active(&state)?;
     let mut cb = arboard::Clipboard::new().map_err(|_| "剪贴板不可用")?;
     let text = cb.get_text().unwrap_or_default();
     if !text.is_empty() {
@@ -397,6 +426,7 @@ pub fn capture_clipboard(state: State<DesktopState>) -> Result<Snapshot> {
             .history
             .capture(&text, Some("Ky"))
             .map_err(|_| "无法保存：文本须为 1–65536 字节，且本地历史目录可写")?;
+        guard_clipboard(&state, &mut session, &text);
         return read_snapshot(&state, &session);
     }
     // 没有文本 → 试图片（手动抓取按钮对图片同样生效）。
@@ -416,11 +446,51 @@ pub fn set_monitoring(enabled: bool, state: State<DesktopState>) -> Result<bool>
     let mut session = active(&state)?;
     session.monitoring = enabled;
     let prefs = Prefs {
-        lang: load_prefs(&state).lang,
         monitoring: enabled,
+        ..load_prefs(&state)
     };
     save_prefs(&state, &prefs)?;
     Ok(enabled)
+}
+#[tauri::command]
+pub fn set_guard_clear(enabled: bool, state: State<DesktopState>) -> Result<bool> {
+    let _session = active(&state)?;
+    let prefs = Prefs {
+        guard_clear: enabled,
+        ..load_prefs(&state)
+    };
+    save_prefs(&state, &prefs)?;
+    Ok(enabled)
+}
+#[derive(Serialize)]
+pub struct SecretCandidate {
+    kind: &'static str,
+    platform: Option<&'static str>,
+    value: String,
+}
+/// 「存入密钥」：取疑似密钥的值给录入表单预填。只在用户点按钮时取，不进日志。
+#[tauri::command]
+pub fn secret_candidate(id: u64, state: State<DesktopState>) -> Result<SecretCandidate> {
+    let _session = active(&state)?;
+    let entry = state
+        .history
+        .list()
+        .map_err(|_| "读取历史失败")?
+        .into_iter()
+        .find(|e| e.id == id && e.image.is_none())
+        .ok_or("记录已过期或被删除")?;
+    candidate(&entry.text).ok_or_else(|| "这条记录里没有识别到密钥".into())
+}
+fn candidate(text: &str) -> Option<SecretCandidate> {
+    kyvault::secret_guard::detect(text).map(|hit| SecretCandidate {
+        kind: if hit.kind == "Password" {
+            "Password"
+        } else {
+            "API Key"
+        },
+        platform: hit.platform,
+        value: hit.value,
+    })
 }
 #[tauri::command]
 pub fn save_text(
@@ -488,11 +558,11 @@ pub fn copy_entry(id: u64, state: State<DesktopState>) -> Result<()> {
             .map_err(|_| "无法写入系统剪贴板".into());
     }
     // 敏感条目复制的是原文，走与密钥库相同的 30s 自动清除，安全不退化。
-    if entry.redacted {
+    if entry.redacted || kyvault::secret_guard::detect(&entry.text).is_some() {
         session.remember_secret(&entry.text)?;
         let hash = fingerprint(&entry.text);
         copy(entry.text)?;
-        session.clear_at = Some((Instant::now() + Duration::from_secs(30), hash));
+        session.clear_at = Some((Instant::now() + CLEAR_AFTER, hash));
         Ok(())
     } else {
         copy(entry.text)
@@ -560,7 +630,7 @@ pub fn copy_secret(reference: String, state: State<DesktopState>) -> Result<()> 
     session.remember_secret(&value)?;
     let hash = fingerprint(&value);
     copy(value)?;
-    session.clear_at = Some((Instant::now() + Duration::from_secs(30), hash));
+    session.clear_at = Some((Instant::now() + CLEAR_AFTER, hash));
     Ok(())
 }
 #[tauri::command]
@@ -823,8 +893,6 @@ pub fn lock(app: &tauri::AppHandle) -> Result<()> {
     let mut session = state.session.lock().map_err(|_| "会话不可用")?;
     session.locked = true;
     #[cfg(target_os = "macos")]
-    crate::flash::native::lock(app);
-    #[cfg(target_os = "macos")]
     app.run_on_main_thread(|| {
         extern "C" {
             fn ky_hide_secret();
@@ -914,6 +982,73 @@ mod tests {
         assert!(session.is_sensitive("synthetic value"));
     }
 
+    fn guard_state(dir: &std::path::Path) -> DesktopState {
+        DesktopState {
+            history: DesktopHistory::new(dir),
+            session: Mutex::new(Session::default()),
+            data_root: dir.into(),
+        }
+    }
+
+    #[test]
+    fn guard_schedules_existing_clear_only_for_secrets_and_respects_pref() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = guard_state(dir.path());
+        let token = format!("{}{}", "ghp_", "Fx7kQ2mZp9LwR4tYv8NbC3hJ6dGs1aE5abcd");
+        let mut session = Session::default();
+        assert!(!guard_clipboard(&state, &mut session, "ordinary note"));
+        assert!(session.clear_at.is_none());
+        assert!(guard_clipboard(&state, &mut session, &token));
+        let (deadline, digest) = session.clear_at.unwrap();
+        assert_eq!(digest, fingerprint(&token));
+        assert!(deadline > Instant::now() + Duration::from_secs(25));
+        // A fresh copy must stay capturable: the guard never suppresses history.
+        assert!(!session.is_sensitive(&token));
+
+        let prefs = Prefs {
+            guard_clear: false,
+            ..Prefs::default()
+        };
+        save_prefs(&state, &prefs).unwrap();
+        let mut session = Session::default();
+        assert!(!guard_clipboard(&state, &mut session, &token));
+        assert!(session.clear_at.is_none());
+    }
+
+    #[test]
+    fn old_prefs_default_guard_on_and_candidate_prefills_extracted_value() {
+        let prefs: Prefs = serde_json::from_str(r#"{"lang":"en","monitoring":false}"#).unwrap();
+        assert!(prefs.guard_clear);
+        let value = "Fixture-Value-123";
+        let c = candidate(&format!("DB_PASSWORD={value}\nport=5432")).unwrap();
+        assert_eq!((c.kind, c.value.as_str()), ("Password", value));
+        let token = format!("{}{}", "glpat-", "Fx7kQ2mZp9LwR4tYv8Nb");
+        let c = candidate(&token).unwrap();
+        assert_eq!((c.kind, c.platform), ("API Key", Some("gitlab")));
+        assert!(candidate("just a note").is_none());
+    }
+
+    #[test]
+    fn entries_flag_detected_secrets_without_changing_storage() {
+        let dir = tempfile::tempdir().unwrap();
+        let history = DesktopHistory::new(dir.path());
+        let token = format!("{}{}", "sk-proj-", "Fx7kQ2mZp9LwR4tYv8NbC3hJ6dGs1aE5x");
+        history.capture(&token, None).unwrap();
+        history.capture("plain note", None).unwrap();
+        let entries: Vec<Entry> = history
+            .list()
+            .unwrap()
+            .into_iter()
+            .map(Entry::from)
+            .collect();
+        let flagged: Vec<_> = entries
+            .iter()
+            .map(|e| (e.secret_kind, e.redacted))
+            .collect();
+        assert!(flagged.contains(&(Some("API Key"), true)));
+        assert!(flagged.contains(&(None, false)));
+    }
+
     #[test]
     fn clipboard_history_is_on_by_default() {
         // The product is clipboard history; a fresh install must capture
@@ -938,6 +1073,7 @@ pub fn set_ui_language(lang: String, state: State<DesktopState>) -> Result<Snaps
     let prefs = Prefs {
         lang: lang.clone(),
         monitoring: session.monitoring,
+        ..load_prefs(&state)
     };
     save_prefs(&state, &prefs)?;
     read_snapshot(&state, &session)

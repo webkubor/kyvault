@@ -56,7 +56,7 @@ pub enum PlanItem {
 /// Build the full menu plan for the current session state.
 ///
 /// The menu never depends on the screen cover: opening the tray is an explicit
-/// user action, so quick note and recent copies stay available while covered.
+/// user action, so recent copies stay available while covered.
 pub fn plan(monitoring: bool, zh: bool, entries: &[(u64, String)]) -> Vec<PlanItem> {
     let mut items = vec![
         PlanItem::Action {
@@ -79,20 +79,6 @@ pub fn plan(monitoring: bool, zh: bool, entries: &[(u64, String)]) -> Vec<PlanIt
             .into(),
         },
     ];
-
-    #[cfg(target_os = "macos")]
-    items.insert(
-        0,
-        PlanItem::Action {
-            id: "flash".into(),
-            label: if zh {
-                "记一条闪记　⌥⌘N"
-            } else {
-                "Quick Note　⌥⌘N"
-            }
-            .into(),
-        },
-    );
 
     // Labels carry the redacted summary only; sensitive originals never enter
     // the menu bar.
@@ -228,8 +214,6 @@ fn refresh_now(app: &AppHandle) -> Result<()> {
 /// Handle a tray menu click without plumbing into the main closure.
 pub fn on_menu_event(app: &AppHandle, id: &str) {
     match id {
-        #[cfg(target_os = "macos")]
-        "flash" => crate::flash::native::open(app),
         "open" => crate::show(app),
         "toggle-monitor" => {
             let state = app.state::<DesktopState>();
@@ -242,8 +226,8 @@ pub fn on_menu_event(app: &AppHandle, id: &str) {
             let _ = commands::save_prefs(
                 &state,
                 &commands::Prefs {
-                    lang: prefs(app).lang,
                     monitoring: enabled,
+                    ..prefs(app)
                 },
             );
             let _ = refresh(app);
@@ -313,11 +297,6 @@ mod tests {
         assert_eq!(
             items,
             vec![
-                #[cfg(target_os = "macos")]
-                PlanItem::Action {
-                    id: "flash".into(),
-                    label: "记一条闪记　⌥⌘N".into()
-                },
                 PlanItem::Action {
                     id: "open".into(),
                     label: "打开 Ky".into()
@@ -361,8 +340,6 @@ mod tests {
         assert_eq!(
             labels,
             vec![
-                #[cfg(target_os = "macos")]
-                "Quick Note　⌥⌘N",
                 "Open Ky",
                 "Capture clipboard",
                 "Recent",
@@ -382,7 +359,7 @@ mod tests {
                 .any(|i| matches!(i, PlanItem::Recent { .. } | PlanItem::Header { .. })),
             "the tray is user-initiated; the screen cover must not hide recent entries"
         );
-        assert!(items.iter().any(|i| matches!(
+        assert!(!items.iter().any(|i| matches!(
             i,
             PlanItem::Action { id, .. } if id == "flash"
         )));

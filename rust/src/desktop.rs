@@ -501,7 +501,8 @@ pub fn redact(text: &str) -> String {
                 "eyj",
             ]
             .iter()
-            .any(|prefix| lower.contains(prefix));
+            .any(|prefix| lower.contains(prefix))
+                || crate::secret_guard::line_has_secret(line);
             if sensitive_assignment || common_token {
                 "[REDACTED]".to_owned()
             } else {
@@ -510,7 +511,8 @@ pub fn redact(text: &str) -> String {
         })
         .collect::<Vec<_>>()
         .join("\n");
-    if redact_all {
+    // A lone high-entropy token has no label or prefix for the line rules.
+    if redact_all || (output == text && crate::secret_guard::detect(text).is_some()) {
         "[REDACTED]".to_owned()
     } else {
         output
@@ -655,6 +657,20 @@ mod tests {
             "[REDACTED]"
         );
         assert_eq!(redact("port=8080\n你好"), "port=8080\n你好");
+    }
+
+    #[test]
+    fn guard_detected_tokens_are_marked_sensitive() {
+        // Fake, runtime-assembled token: no prefix or label, only entropy.
+        let token: String = "Fx7kQ2mZp9LwR4tYv8NbC3hJ6dGs1aE5".repeat(2);
+        assert!(needs_mask(&token));
+        assert_eq!(redact(&token), "[REDACTED]");
+        let dir = tempfile::tempdir().unwrap();
+        let entry = DesktopHistory::new(dir.path())
+            .capture(&token, None)
+            .unwrap();
+        assert!(entry.redacted);
+        assert!(!needs_mask("ordinary note, port=8080"));
     }
 
     #[test]

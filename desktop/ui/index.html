@@ -34,10 +34,6 @@
       <div class="nav-group" data-i18n="group.personal"></div>
       <button class="nav-item" data-view="vault" data-i18n-aria="nav.vault"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.vault"></span></button>
       <button class="nav-item" data-view="private" data-i18n-aria="nav.private"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.private"></span></button>
-      <button class="nav-item" data-view="drafts" data-i18n-aria="nav.drafts"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.drafts"></span></button>
-      <div class="nav-group" data-i18n="group.exchange"></div>
-      <button class="nav-item" data-view="shares" data-i18n-aria="nav.shares"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.shares"></span></button>
-      <button class="nav-item" data-view="feedback" data-i18n-aria="nav.feedback"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.feedback"></span></button>
     </nav>
     <div class="sidebar-bottom">
       <button class="nav-item" data-view="account" data-i18n-aria="nav.account"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.account"></span></button>
@@ -89,15 +85,12 @@
     <section id="workspace" hidden></section>
     <section id="settings" class="settings" hidden>
       <div class="setting-row">
-        <div><label for="flash-sound" data-i18n="flash.sound"></label></div><input id="flash-sound" type="checkbox" class="ky-control" role="switch">
-      </div>
-      <div class="setting-row">
-        <div><h3 data-i18n="flash.sources"></h3><p data-i18n="flash.desc"></p><div id="flash-sources"></div><button id="flash-browser" class="quiet" data-i18n="flash.browser"></button><p id="flash-install" hidden data-i18n="flash.install"></p></div>
-        <button id="flash-app" data-i18n="flash.choose"></button>
-      </div>
-      <div class="setting-row">
         <div><label for="monitoring" data-i18n="settings.monitoring.label"></label><p data-i18n="settings.monitoring.desc"></p></div>
         <input class="ky-control" id="monitoring" type="checkbox" role="switch">
+      </div>
+      <div class="setting-row">
+        <div><label for="guard-clear" data-i18n="settings.guard.label"></label><p data-i18n="settings.guard.desc"></p></div>
+        <input class="ky-control" id="guard-clear" type="checkbox" role="switch">
       </div>
       <div class="setting-row">
         <div><label for="language" data-i18n="settings.language.label"></label><p data-i18n="settings.language.desc"></p></div>
@@ -185,7 +178,7 @@
     <progress id="update-progress" hidden max="100" data-i18n-aria="about.downloading"></progress>
     <div class="about-current">
       <span data-i18n="about.current"></span>
-      <strong id="about-version">v0.3.10</strong>
+      <strong id="about-version">v0.4.0</strong>
     </div>
     <ul class="current-notes">
       <li data-i18n="about.coverScope"></li>

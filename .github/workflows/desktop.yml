@@ -38,13 +38,12 @@ jobs:
         run: >-
           npm run build -- --bundles app --config '{"bundle":{"createUpdaterArtifacts":false,"macOS":{"signingIdentity":"-"}}}'
         working-directory: desktop
-      - name: Verify microphone access in signed Ky.app
+      - name: Verify Ky.app signature and no microphone entitlement
         working-directory: desktop
         run: |
           app=src-tauri/target/release/bundle/macos/Ky.app
           codesign --verify --deep --strict "$app"
-          codesign --display --xml --entitlements - "$app" > "$RUNNER_TEMP/ky-entitlements.plist"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.device.audio-input' "$RUNNER_TEMP/ky-entitlements.plist")" = true
+          ! codesign --display --entitlements - "$app" 2>/dev/null | grep -q audio-input
 
   windows:
     runs-on: windows-latest

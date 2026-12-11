@@ -4,6 +4,24 @@
 
 ## [Unreleased]
 
+## 桌面版 0.4.0（macOS）
+
+> **一句话摘要**：Ky 只管安全——密码、密钥和剪贴板里的敏感值；收集待发布内容的功能移到 Social Hub。
+> EN: Ky now focuses on security — passwords, keys and sensitive clipboard values. Collecting content for publishing moved to Social Hub.
+
+- 新增剪贴板密钥提醒：复制的文字像 API Key、令牌、JWT、私钥或 `password=` 配置时，剪贴板历史里这条默认隐藏，只显示「疑似 Token」这类类型；点「存入密钥」会打开添加凭证表单，并预填识别到的值和平台。
+  - EN: New clipboard secret alerts: when copied text looks like an API key, token, JWT, private key or a `password=` setting, the history entry stays hidden and shows only its type. “Save to vault” opens the add-credential form with the detected value and platform filled in.
+- 设置里新增「复制密钥后自动清空剪贴板」，默认开启：识别到密钥后，剪贴板 30 秒内没变就清空，和从密码库复制密钥的规则一致。
+  - EN: New setting “Clear copied secrets automatically”, on by default: after a secret is detected, the clipboard is cleared if it hasn’t changed within 30 seconds — the same rule as copying from the vault.
+- 闪记（⌥⌘N 浮窗、菜单栏左键速记、听写）、右键「收进 Ky 闪记」、浏览器扩展网页收藏、想法草稿和复制卡片已移到 Social Hub。菜单栏左键现在直接打开菜单。
+  - EN: Quick notes (the ⌥⌘N window, tray capture and dictation), the “Save to Ky” right-click service, browser clipping, idea drafts and share cards moved to Social Hub. Left-clicking the menu bar icon now opens the menu.
+- 旧数据原样保留：以前的想法草稿、分享卡片和收到的反馈会出现在「私密收藏」里，带「旧草稿」等小标签，可以查看和删除，旧草稿还能继续编辑；只是不能再新建。存储格式没有变化。
+  - EN: Existing data is kept as is: old idea drafts, share cards and feedback appear in Private collection with a small “Old draft”-style label. You can read and delete them, and keep editing old drafts; you just can’t create new ones. The storage format is unchanged.
+- 「私密收藏」改为加密安全笔记：在主窗口点「新建」写一条只存在本机的笔记，可附原图。
+  - EN: Private collection is now for encrypted secure notes: choose “New” in the main window to write a note that stays on this Mac, with an optional image.
+- 升级后不再需要麦克风和语音识别权限。浏览器扩展可在浏览器的扩展管理页移除。
+  - EN: Ky no longer needs microphone or speech recognition access. You can remove the browser extension from your browser’s extensions page.
+
 ## 桌面版 0.3.10（macOS）
 
 - 「隐藏屏幕内容」和 5 分钟自动遮挡只负责遮住主窗口：速记（⌥⌘N 或菜单栏）随时可记、可保存；菜单栏「最近复制」随时可见、可一键复制；遮挡期间剪贴板采集不再中断。

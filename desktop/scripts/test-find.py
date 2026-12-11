@@ -27,7 +27,7 @@ class FindTest(unittest.TestCase):
                       if (cmd === 'snapshot') return {entries:[],secrets:[],monitoring:false};
                       if (cmd === 'workspace_list') {
                         if (window.failList) throw Error('fixture');
-                        return [{id:'1',title:'Fixture'}];
+                        return [{id:'1',title:'Fixture',kind:'private'}];
                       }
                       if (cmd === 'workspace_read') return {id:'1',title:'Fixture',body:'Example'};
                       if (cmd === 'pending_requests') return [];
@@ -52,7 +52,7 @@ class FindTest(unittest.TestCase):
 
                 page.locator('#language').select_option('en')
                 expect(page.locator('html')).to_have_attribute('lang', 'en')
-                for view in ('history', 'vault', 'drafts', 'shares', 'feedback', 'private'):
+                for view in ('history', 'vault', 'private'):
                     nav(view).click()
                     field = page.locator('input[type=search]:visible')
                     field.fill('Old query')
@@ -87,7 +87,7 @@ class FindTest(unittest.TestCase):
                 passthrough('Meta+f')
                 page.keyboard.press('Escape')
                 page.evaluate("window.failList = true")
-                nav('drafts').click()
+                nav('private').click()
                 expect(page.locator('#workspace input[type=search]')).to_be_disabled()
                 passthrough('Control+f')
                 nav('vault').click()

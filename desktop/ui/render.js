@@ -82,11 +82,25 @@ function formatSize(bytes) {
 export function entryTitle(e) {
   if (e.image) return t('entry.imageAlt');
   if (e.snippet) return e.snippet;
-  return firstLine(e.text) || (e.redacted ? t('entry.redacted') : t('entry.text'));
+  // 敏感条目在列表里只给类型，不露原文的任何一行。
+  if (e.secret_kind) return t('entry.secret', { kind: e.secret_kind });
+  if (e.redacted) return t('entry.redacted');
+  return firstLine(e.text) || t('entry.text');
 }
 
 function entrySubtitle(e) {
+  if (e.redacted) return '';
   return (e.text || '').replace(/\s+/g, ' ').trim() || '';
+}
+
+function stashButton(entry, className) {
+  const stash = el('button', className, t('action.stashSecret'));
+  stash.type = 'button';
+  stash.addEventListener('click', (event) => {
+    event.stopPropagation();
+    window.dispatchEvent(new CustomEvent('ky-stash-secret', { detail: { id: entry.id } }));
+  });
+  return stash;
 }
 
 function matched(entries) {
@@ -187,7 +201,7 @@ function renderEntry(entry) {
     const meta = el('span', 'entry-meta');
     meta.appendChild(el('span', '', formatWhen(entry.created_at)));
     if (entry.source) meta.appendChild(el('span', 'entry-source', t('entry.source', { app: entry.source })));
-    if (entry.redacted) meta.appendChild(el('span', 'badge', t('badge.redacted')));
+    if (entry.redacted) meta.appendChild(el('span', 'badge', t(entry.secret_kind ? 'badge.secret' : 'badge.redacted')));
     if (entry.snippet) meta.appendChild(el('span', 'badge', `v${entry.version || 1}`));
     btn.appendChild(meta);
     const sub = entrySubtitle(entry);
@@ -216,16 +230,7 @@ function renderEntry(entry) {
     more.title = t('action.entryDetail');
     more.addEventListener('click', () => select(entry));
     wrap.appendChild(btn);
-    if (!entry.image && !entry.redacted && state.view === 'history') {
-      const save = el('button', 'quiet', t('flash.collect'));
-      save.onclick = async () => {
-        save.disabled = true;
-        try { await invoke('flash_history', {id:entry.id}); setStatus('flash.saved'); }
-        catch { setError('err.generic'); }
-        finally { save.disabled = false; }
-      };
-      wrap.appendChild(save);
-    }
+    if (entry.secret_kind && state.view === 'history') wrap.appendChild(stashButton(entry, 'quiet'));
     wrap.appendChild(more);
     return wrap;
   }
@@ -236,7 +241,7 @@ function renderEntry(entry) {
 export function setView(view) {
   state.view = view;
   const collection = view === 'history' || view === 'vault';
-  const workspace = ['private','drafts','shares','feedback'].includes(view);
+  const workspace = view === 'private';
   showEl($('#home'), view === 'home');
   showEl($('#account'), view === 'account');
   showEl($('#toolbar'), view !== 'home');
@@ -366,6 +371,7 @@ function entryActions(entry) {
   copyBtn.type = 'button';
   copyBtn.dataset.action = 'copy-entry';
   actions.appendChild(copyBtn);
+  if (entry.secret_kind) actions.appendChild(stashButton(entry, ''));
   const removeBtn = el('button', 'quiet danger', t('action.remove'));
   removeBtn.type = 'button';
   removeBtn.dataset.action = 'delete-entry';

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-guard-clear"
+description = "Enables the set_guard_clear command without any pre-configured scope."
+commands.allow = ["set_guard_clear"]
+
+[[permission]]
+identifier = "deny-set-guard-clear"
+description = "Denies the set_guard_clear command without any pre-configured scope."
+commands.deny = ["set_guard_clear"]

@@ -11,49 +11,13 @@ const { messages, state, $, $$, el, setStatus, snapshotReady, setError, setFormE
 const { setView, renderList, renderDetail, renderNoBridge, relocalizeDynamic, closeDetail, revealEntry } = await import('./render.js');
 const { t, applyLanguage, syncLanguageFromSnapshot, currentLang, LANG_KEY, onLanguageChanged } = await import('./lang.js');
 
-const workspaceViews = new Set(['private', 'drafts', 'shares', 'feedback']);
-const { openWorkspace, closeWorkspace, refreshPrivateList, canLeaveWorkspace, workspaceHasPendingWork } = await import('./workspace.js');
+const workspaceViews = new Set(['private']);
+const { openWorkspace, closeWorkspace, canLeaveWorkspace, workspaceHasPendingWork } = await import('./workspace.js');
 const { renderHome, clearHome } = await import('./home.js');
 const { renderAccount, clearAccount } = await import('./account.js');
 const { installControls } = await import('./controls.js');
 const { initCommandPalette } = await import('./palette.js');
 installControls();
-function showFlashSources(sources) {
-  const list = $('#flash-sources');
-  list.replaceChildren();
-  for (const app of sources) {
-    const button = el('button', 'quiet', app + ' ×');
-    button.title = t('flash.remove');
-    button.onclick = async () => {
-      try { showFlashSources(await invoke('flash_app_rule', {app, enabled:false})); }
-      catch { setError('err.generic'); }
-    };
-    list.append(button);
-  }
-}
-const flashSound = $('#flash-sound');
-flashSound.onchange = async () => {
-  flashSound.disabled = true;
-  try { flashSound.checked = await invoke('flash_sound',{enabled:flashSound.checked}); }
-  catch { flashSound.checked = !flashSound.checked; setError('err.generic'); }
-  finally { flashSound.disabled = false; }
-};
-async function loadFlashSources() {
-  try { flashSound.checked = await invoke('flash_sound'); }
-  catch { flashSound.disabled = true; }
-  try { showFlashSources(await invoke('flash_apps')); }
-  catch { if (!state.locked) setError('err.generic'); }
-}
-$('#flash-browser').onclick = async () => {
-  try { await invoke('flash_browser_setup'); $('#flash-install').hidden = false; }
-  catch { setError('err.generic'); }
-};
-$('#flash-app').onclick = async () => {
-  try {
-    const app = await invoke('flash_choose_app');
-    if (app) showFlashSources(await invoke('flash_app_rule', {app, enabled:true}));
-  } catch { setError('err.generic'); }
-};
 let epoch = 0;
 let busy = false;
 let captureErrorShown = false;
@@ -110,6 +74,7 @@ function renderResult(snapshot) {
   state.snapshot = snapshot;
   if (state.view === 'home') renderHome(snapshot);
   $('#monitoring').checked = Boolean(snapshot.monitoring);
+  $('#guard-clear').checked = Boolean(snapshot.guard_clear);
   $('#language').value = currentLang();
   renderList();
   renderDetail();
@@ -399,7 +364,7 @@ $('#detail').addEventListener('click', async (e) => {
     await action('delete_entry', { id }, 'status.entryDeleted');
   }
 });
-async function navigate(view, id, privateSourceId) {
+async function navigate(view) {
   if (state.locked || state.view === view) return;
   if (workspaceViews.has(state.view) && !(await canLeaveWorkspace())) return;
   if (state.locked) return;
@@ -409,16 +374,32 @@ async function navigate(view, id, privateSourceId) {
   setView(view);
   if (view === 'home') renderHome(state.snapshot);
   if (view === 'account') renderAccount();
-  if (view === "settings") await loadFlashSources();
-  if (workspaceViews.has(view)) await openWorkspace(view, id, privateSourceId);
+  if (workspaceViews.has(view)) await openWorkspace(view);
 }
 $$('.nav-item').forEach(button => button.addEventListener('click', () => navigate(button.dataset.view)));
 window.addEventListener('ky-navigate', event => {
   const view = event.detail?.view;
   if ($$('.nav-item').some(button => button.dataset.view === view)) navigate(view);
 });
-window.addEventListener('workspace-navigate', event => {
-  if (workspaceViews.has(event.detail?.view)) navigate(event.detail.view, event.detail.id, event.detail.privateSourceId);
+// 剪贴板密钥提醒的「存入密钥」：复用添加凭证表单，值由后端从这条历史里取出预填。
+window.addEventListener('ky-stash-secret', async (event) => {
+  if (busy || state.locked) return;
+  let candidate;
+  try { candidate = await invoke('secret_candidate', { id: event.detail?.id }); }
+  catch { return setError('err.generic'); }
+  if (state.locked) return;
+  wipeForms();
+  setFormError('#secret-error', null);
+  resetCredentialForm();
+  $('#credential-type').value = candidate.kind === 'Password' ? 'Password' : 'API Key';
+  updateCredentialHint();
+  $('#secret-platform').value = candidate.platform || '';
+  $('#secret-value').value = candidate.value;
+  const note = $('#cred-request-note');
+  note.textContent = t('cred.stashNote');
+  note.hidden = false;
+  $('#credential').showModal();
+  $(candidate.platform ? '#secret-value' : '#secret-platform').focus();
 });
 
 // ---- 版本与更新日志（关于对话框）----
@@ -545,6 +526,13 @@ $('#monitoring').addEventListener('change', async (e) => {
   input.checked = Boolean(state.snapshot?.monitoring);
   input.disabled = false;
 });
+$('#guard-clear').addEventListener('change', async (e) => {
+  const input = e.target;
+  input.disabled = true;
+  try { input.checked = await invoke('set_guard_clear', { enabled: input.checked }); }
+  catch { input.checked = !input.checked; setError('err.generic'); }
+  finally { input.disabled = false; }
+});
 $('#clear').addEventListener('click', async () => {
   if (await confirm('confirm.clear.title', 'confirm.clear.copy', 'confirm.clear.label')) {
     await action('clear_history', {}, 'status.historyCleared');
@@ -648,7 +636,6 @@ if (desktop) {
   document.addEventListener('pointerdown', touchActivity);
   Promise.all([
     listen('history-changed', () => { if (!document.hidden) refresh(); }),
-    listen('private-collection-changed', refreshPrivateList),
     listen('app-locked', lockView),
     listen('capture-error', () => {
       // Show a real error instead of silently pretending the capture worked.
