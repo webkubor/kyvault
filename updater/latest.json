@@ -1,11 +1,11 @@
 {
-  "version": "0.3.10",
-  "notes": "速记与菜单栏「最近复制」随时可用，剪贴板采集不再被遮挡中断。",
-  "pub_date": "2026-12-09T14:14:57Z",
+  "version": "0.4.0",
+  "notes": "Ky 只管安全：新增剪贴板密钥提醒；闪记、网页收藏、想法草稿和复制卡片已移到 Social Hub，旧草稿仍在私密收藏。",
+  "pub_date": "2026-12-11T07:48:31Z",
   "platforms": {
     "darwin-aarch64": {
-      "signature": "ZFc1MGNuVnpkR1ZrSUdOdmJXMWxiblE2SUhOcFoyNWhkSFZ5WlNCbWNtOXRJSFJoZFhKcElITmxZM0psZENCclpYa0tVbFZVT1hSblpFbHRlRWhTYlRsNlRuVkpMMDVRVVVKVGNIYzBTakUyTkZoMGIwUktRa3RaYVZweE1XdHBMM1JrUkdwUmJuSXJTV2hhVEhocVNFZHFObWd2UTJ0clNFaDBha05SSzB4MGEyczVWekZaY2pkWldYcEpibEp0UXpOMFFtZFJQUXAwY25WemRHVmtJR052YlcxbGJuUTZJSFJwYldWemRHRnRjRG94TnprMk9ESTFOalUwQ1dacGJHVTZTM2t1WVhCd0xuUmhjaTVuZWdsMlpYSnphVzl1T2pBdU15NHhNQXAwWkdsR04zcEhaVk14TVhWeFFtOVVWMWhCZFdKbk4zVXpSVkJoYkZOelkxbFdTREZtVGtwSmJETjBlamhTYW1SV1pqTkpka3M1V25SbVkxVXhVaTgzSzJ4TEszTlNhR051U0drdlQyUmpOM1pYZFRoRWR6MDlDZz09",
-      "url": "https://github.com/webkubor/kyvault/releases/download/desktop-v0.3.10/Ky.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUOXRnZElteEhSbTMvaVNYTm9qWGJkaTJFUURraGQxMEMzc3hGOEs5aWx3R1I1ZVZ2dEovdzFvcnVmVzdTdHVpSktBa3pqSWQ1b1c3dmlFSU9ueCsvUkZBck4ya0YrNWdjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTc1MDQyCWZpbGU6S3kuYXBwLnRhci5negl2ZXJzaW9uOjAuNC4wCitaR3pVWnloS1Zxd3Vqem9RdFUyVHAxRkkybVYwbDArWGdYdUJLNjVtMkJCOU1OeTFkdjBYemduWmEzcU4zeFpnTlZmTDRPeENUUXplMlcyQ1hwL0NnPT0K",
+      "url": "https://github.com/webkubor/kyvault/releases/download/desktop-v0.4.0/Ky.app.tar.gz"
     }
   }
 }
