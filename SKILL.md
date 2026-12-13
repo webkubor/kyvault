@@ -17,8 +17,9 @@ platforms: [linux, macos]
 Agent (Claude / Codex / Gemini / Hermes) 在需要读取或管理密钥时，应直接执行原生命令（或快捷短命令 `ky`）：
 
 ```bash
-# 1. 查看密钥目录元信息（只出元信息与脱敏 last4，绝不暴露明文）
+# 1. 查看密钥目录元信息（不含明文；account 备注文本已脱敏）
 kyvault list                                           # 或 ky list
+#    排查密钥只查指定别名，不跑宽口径 ky list；list/inspect 输出已对 account 文本脱敏
 
 # 2. 注入子进程环境变量执行命令（首选，零明文回显，不落盘）
 kyvault run --env TOKEN=secret://platform/key_name -- <command>

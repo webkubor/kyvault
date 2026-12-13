@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+- 修复：`ky list`（文本与 `--json`）、`ky inspect`、`ky identity`、`ky request list --json` / `status` 的元信息输出不再带出 account 备注里的明文 —— 2026-10-11 从旧 D1 迁移的一批条目把整段描述连同 `D1extra={...}` JSON、密码、卡号、手机号写进了自由文本 account 字段。新增 `redact` 模块在打印前对副本统一脱敏（JSON blob 保留键名丢弃值；token/password/密码 等敏感键值对的值换成 `***`；token 样长串只留前 4 位；卡号与大陆手机号按位掩码），存储值与匹配、身份分组逻辑不变。排查密钥只查指定别名，不跑宽口径 `ky list`。
+  - EN: Fixed: metadata output (`ky list` text and `--json`, `ky inspect`, `ky identity`, `ky request list --json` / `status`) no longer leaks plaintext from the free-text account field, which a 2026-10-11 D1 migration filled with descriptions, `D1extra={...}` JSON blobs, passwords, card numbers and phone numbers. A new `redact` module sanitizes an output-only copy (JSON blobs keep key names and drop values; sensitive key/value pairs become `***`; token-like runs keep a 4-char prefix; cards and mainland mobile numbers are masked). Stored values and all matching/grouping logic are unchanged.
+
 ## 桌面版 0.5.0（macOS）
 
 > **一句话摘要**：找密码像找 App 一样：看平台 logo、平台名和用途，不再看变量名；菜单栏「查找密码…」输入「支付宝」回车就复制。

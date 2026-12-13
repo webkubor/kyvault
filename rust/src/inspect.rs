@@ -11,6 +11,7 @@ use sha2::Sha256;
 
 use crate::audit;
 use crate::model::{now_utc, parse_ref, SecretMeta};
+use crate::redact::redact_meta_text;
 use crate::registry::Registry;
 use crate::store::Store;
 
@@ -43,7 +44,11 @@ pub fn report(store: &Store, duplicates: bool) -> Result<Value> {
     for entry in &entries {
         *by_platform.entry(entry.meta.platform.clone()).or_default() += 1;
         *by_kind.entry(entry.meta.kind.clone()).or_default() += 1;
-        *by_account.entry(entry.meta.account.clone()).or_default() += 1;
+        // by_account 会整键序列化进报告，键必须是脱敏后的文本；
+        // 按「脱敏后」分组只影响摘要计数口径，不影响任何检查逻辑
+        *by_account
+            .entry(redact_meta_text(&entry.meta.account))
+            .or_default() += 1;
         locations
             .entry(entry.meta.r#ref())
             .or_default()
@@ -185,7 +190,9 @@ pub fn report(store: &Store, duplicates: bool) -> Result<Value> {
             "storage": entry.storage,
             "platform": entry.meta.platform,
             "kind": entry.meta.kind,
-            "account": entry.meta.account,
+            // account 是自由文本备注，历史条目里混过整段明文 —— 报告是给
+            // agent 读的，这里输出脱敏文本，库内原文不动
+            "account": redact_meta_text(&entry.meta.account),
             "org": entry.meta.org,
             "profiles": linked_profiles,
             "created_at": safe_time(created),
@@ -759,6 +766,46 @@ mod tests {
             assert!(!serialized.contains(secret));
         }
         assert_eq!(snapshot(directory.path()), before);
+    }
+
+    #[test]
+    fn report_redacts_free_text_account_in_entries_and_summary() {
+        let directory = tempfile::tempdir().unwrap();
+        let store = Store::new(directory.path());
+        fs::write(
+            store.secrets_path(),
+            r#"{"service":{"keys":{"token":"not-even-ciphertext"},"accounts":{}}}"#,
+        )
+        .unwrap();
+        // meta.json 里的 account 是自由文本备注：混进过迁移条目的明文（合成假值）
+        fs::write(
+            store.meta_file(),
+            concat!(
+                r#"{"service/token":{"created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-02T00:00:00Z","#,
+                r#""account":"luminan@agent.qq.com，密码：abc123456，D1extra={\"card\":\"4111111111111111\"}"}}"#
+            ),
+        )
+        .unwrap();
+        let result = report(&store, false).unwrap();
+        let serialized = result.to_string();
+        assert!(!serialized.contains("abc123456"));
+        assert!(!serialized.contains("4111111111111111"));
+        // benign 部分与脱敏标记要留下
+        assert!(serialized.contains("luminan@agent.qq.com"));
+        assert!(serialized.contains("已脱敏"));
+        // entries 与 summary.by_account 两处都必须是脱敏后的口径
+        let entry = result["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|entry| entry["ref"] == "secret://service/token")
+            .unwrap();
+        assert!(entry["account"].as_str().unwrap().contains("密码：***"));
+        assert!(result["summary"]["by_account"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .all(|key| !key.contains("abc123456")));
     }
 
     #[test]

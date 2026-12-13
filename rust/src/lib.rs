@@ -24,6 +24,7 @@ pub mod mailcred;
 pub mod model;
 pub mod panel;
 pub mod providers;
+pub mod redact;
 pub mod registry;
 pub mod requests;
 pub mod secret_guard;

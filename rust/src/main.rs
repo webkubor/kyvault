@@ -108,7 +108,7 @@ enum Cmd {
     },
     /// 删除密钥
     Delete { r#ref: String },
-    /// 列出密钥元信息（不含明文）
+    /// 列出密钥元信息（不含明文；account 备注文本已脱敏）
     List {
         #[arg(long)]
         platform: Option<String>,
@@ -693,24 +693,51 @@ fn read_file_arg(path: &str) -> Result<String> {
     Ok(text)
 }
 
+/// 输出用的 SecretMeta 副本：只有 account 过脱敏，其余字段原样。
+///
+/// account 是自由文本备注，2026-10-11 从旧 D1 迁移的一批条目把整段描述
+/// 连同 `D1extra={...}`、密码、卡号都写进了这个字段。存储值必须保持原文
+/// （mailcred 匹配、identity 分组都依赖它），脱敏只发生在打印/序列化前
+/// 的这一份副本上（t_202612110527351e00ab）。
+fn sanitize_meta_for_output(m: &SecretMeta) -> SecretMeta {
+    let mut c = m.clone();
+    c.account = kyvault::redact::redact_meta_text(&m.account);
+    c
+}
+
+/// 输出用的录入请求副本：spec.account / spec.note 过脱敏。
+/// 请求最终按原文入库（fulfill），这里只管 `ky request list --json` /
+/// `status` 这两个打印出口 —— 备注里出现过明文密码（t_20261208021836f82a52）。
+fn sanitize_request_for_output(mut r: kyvault::requests::Request) -> kyvault::requests::Request {
+    r.spec.account = kyvault::redact::redact_meta_text(&r.spec.account);
+    r.spec.note = kyvault::redact::redact_meta_text(&r.spec.note);
+    r
+}
+
+/// 生成 list 的输出文本（含末尾换行），由调用方打到 stdout。
+///
+/// 文本与 `--json` 两条出口都必须过 `sanitize_meta_for_output`：list 是
+/// agent 最常跑的命令，明文从这里进过太多次模型上下文。
 fn print_list(
     items: &[SecretMeta],
     platform: Option<&str>,
     org: Option<&str>,
     as_json: bool,
-) -> Result<()> {
+) -> Result<String> {
     let filtered: Vec<&SecretMeta> = items
         .iter()
         .filter(|m| platform.map_or(true, |p| m.platform == p))
         .filter(|m| org.map_or(true, |o| m.org == o))
         .collect();
     if as_json {
-        println!("{}", serde_json::to_string_pretty(&filtered)?);
-        return Ok(());
+        let sanitized: Vec<SecretMeta> = filtered
+            .iter()
+            .map(|m| sanitize_meta_for_output(m))
+            .collect();
+        return Ok(serde_json::to_string_pretty(&sanitized)? + "\n");
     }
     if filtered.is_empty() {
-        println!("（没有密钥）");
-        return Ok(());
+        return Ok("（没有密钥）\n".to_string());
     }
     let w = filtered
         .iter()
@@ -718,6 +745,7 @@ fn print_list(
         .max()
         .unwrap_or(20)
         .min(60);
+    let mut out = String::new();
     for m in filtered {
         let mut line = format!("{:<w$}  {:<14}", m.r#ref(), m.kind, w = w);
         if !m.last4.is_empty() {
@@ -728,7 +756,10 @@ fn print_list(
             line.push_str(&format!("  [{}]", m.org));
         }
         if !m.account.is_empty() {
-            line.push_str(&format!("  {}", m.account));
+            line.push_str(&format!(
+                "  {}",
+                kyvault::redact::redact_meta_text(&m.account)
+            ));
         }
         if !m.scopes.is_empty() {
             line.push_str(&format!("  scopes={}", m.scopes));
@@ -736,9 +767,10 @@ fn print_list(
         if !m.updated_at.is_empty() {
             line.push_str(&format!("  {}", m.updated_at));
         }
-        println!("{}", line.trim_end());
+        out.push_str(line.trim_end());
+        out.push('\n');
     }
-    Ok(())
+    Ok(out)
 }
 
 fn main() {
@@ -997,7 +1029,9 @@ fn run() -> Result<()> {
                     } else {
                         kinds.join(",")
                     },
-                    note
+                    // note 来自 account 原文（上面的过滤和分组都依赖原文），
+                    // 只有打印这一下过脱敏
+                    kyvault::redact::redact_meta_text(note)
                 );
             }
             println!(
@@ -1040,7 +1074,10 @@ fn run() -> Result<()> {
                     }
                 );
             }
-            print_list(&items, platform.as_deref(), org.as_deref(), json)?;
+            print!(
+                "{}",
+                print_list(&items, platform.as_deref(), org.as_deref(), json)?
+            );
         }
         Cmd::Platforms => {
             let b = Backend::select()?;
@@ -1429,7 +1466,12 @@ fn run() -> Result<()> {
                 RequestCmd::List { json } => {
                     let items = requests::list()?;
                     if json {
-                        println!("{}", serde_json::to_string_pretty(&items)?);
+                        // spec.account / spec.note 是自由文本（agent 声明什么
+                        // 就存什么），序列化给 agent 看之前先脱敏；库里的
+                        // 原文不动，fulfill 仍然按原文写入
+                        let sanitized: Vec<kyvault::requests::Request> =
+                            items.into_iter().map(sanitize_request_for_output).collect();
+                        println!("{}", serde_json::to_string_pretty(&sanitized)?);
                     } else if items.is_empty() {
                         println!("（没有录入请求）");
                     } else {
@@ -1447,7 +1489,10 @@ fn run() -> Result<()> {
                 }
                 RequestCmd::Status { id } => {
                     let req = requests::get(&id)?;
-                    println!("{}", serde_json::to_string_pretty(&req)?);
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&sanitize_request_for_output(req))?
+                    );
                 }
                 RequestCmd::Wait { id, timeout } => {
                     let outcome = requests::wait(
@@ -2322,5 +2367,90 @@ fn dash(s: &str) -> &str {
         "—"
     } else {
         s
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use kyvault::redact::redact_meta_text;
+
+    /// 构造 fixture：account 里是合成假值，不含任何真实凭据。
+    fn meta(account: &str) -> SecretMeta {
+        SecretMeta {
+            platform: "github".into(),
+            name: "pat".into(),
+            kind: "Key".into(),
+            account: account.into(),
+            last4: String::new(),
+            length: 0,
+            updated_at: "2026-12-13T00:00:00Z".into(),
+            org: String::new(),
+            scopes: String::new(),
+            visibility: String::new(),
+        }
+    }
+
+    #[test]
+    fn text_output_redacts_account_but_keeps_rest() {
+        let items = vec![meta("luminan@agent.qq.com 密码：abc123456")];
+        let out = print_list(&items, None, None, false).unwrap();
+        assert!(out.contains("secret://github/pat"));
+        assert!(out.contains("Key"));
+        assert!(out.contains("luminan@agent.qq.com"));
+        assert!(out.contains("密码：***"));
+        assert!(!out.contains("abc123456"));
+    }
+
+    #[test]
+    fn json_output_uses_the_same_redaction() {
+        let items = vec![meta(
+            "D1extra={\"card\":\"4111111111111111\",\"token\":\"npm_FAKEFAKEFAKEFAKEFAKE1234\"}",
+        )];
+        let out = print_list(&items, None, None, true).unwrap();
+        let value: serde_json::Value = serde_json::from_str(out.trim_end()).unwrap();
+        assert_eq!(value[0]["platform"], "github");
+        assert!(out.contains("已脱敏"));
+        assert!(!out.contains("4111111111111111"));
+        assert!(!out.contains("FAKEFAKE"));
+    }
+
+    #[test]
+    fn benign_accounts_pass_through_both_outputs() {
+        for account in ["luminan", "Boss", "luminan@agent.qq.com"] {
+            let items = vec![meta(account)];
+            assert!(
+                print_list(&items, None, None, false)
+                    .unwrap()
+                    .contains(account),
+                "文本出口不该动 benign 值：{account}"
+            );
+            assert!(
+                print_list(&items, None, None, true)
+                    .unwrap()
+                    .contains(account),
+                "JSON 出口不该动 benign 值：{account}"
+            );
+        }
+    }
+
+    #[test]
+    fn both_outputs_route_through_the_helper() {
+        // 假值短于 24 位：源码里不出现 token=<24 位以上串> 的赋值形态
+        let raw = "token: npm_FAKEFAKEFAKE1234";
+        let text = print_list(&[meta(raw)], None, None, false).unwrap();
+        assert_eq!(
+            text,
+            format!(
+                "secret://github/pat  {:<14}  {}  {}\n",
+                "Key",
+                redact_meta_text(raw),
+                "2026-12-13T00:00:00Z"
+            )
+        );
+        let json = print_list(&[meta(raw)], None, None, true).unwrap();
+        let value: serde_json::Value = serde_json::from_str(json.trim_end()).unwrap();
+        assert_eq!(value[0]["account"], redact_meta_text(raw));
+        assert!(!json.contains("FAKEFAKE"));
     }
 }
