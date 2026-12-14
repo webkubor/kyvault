@@ -12,7 +12,7 @@
 | 选哪个 | 可以做什么 | 下载 |
 | --- | --- | --- |
 | **Ky 桌面版** | 按平台查密码；剪贴板里复制了密钥会提醒、隐藏并按时清空；私密笔记加密存在本机。 | [Mac 0.5.0 · Apple Silicon（arm64）](https://github.com/webkubor/kyvault/releases/download/desktop-v0.5.0/Ky_0.5.0_aarch64.dmg) |
-| **Kyvault 命令行** | 通过别名把 API Key 或 Token 传给子进程，命令里只写别名。 | [CLI 2.8.5 · macOS、Linux、Windows](https://github.com/webkubor/kyvault/releases/tag/v2.8.5) |
+| **Kyvault 命令行** | 通过别名把 API Key 或 Token 传给子进程，命令里只写别名。 | [CLI 2.8.6 · macOS、Linux、Windows](https://github.com/webkubor/kyvault/releases/tag/v2.8.6) |
 
 [官网](https://webkubor.github.io/kyvault/) · [English](README.en.md)
 
@@ -43,7 +43,25 @@ https://github.com/user-attachments/assets/bf222d0b-031a-44d5-8692-9b95b9b40a6d
 
 ## 在终端使用
 
-运行 `cargo install kyvault` 安装命令行工具。假设已保存密钥 `secret://openai/api-key`，给它起个别名，再运行你的脚本。
+从上表下载命令行版，解压后把 `kyvault` 放到 `PATH` 中，或运行 `cargo install kyvault`。在 macOS 或 Linux 上复制下面整段，用临时库和示例值试一次。
+
+```sh
+(
+  set -e
+  demo_dir=$(mktemp -d)
+  trap 'rm -rf "$demo_dir"' EXIT
+  unset KYVAULT_BACKEND
+  export KYVAULT_STORE_DIR="$demo_dir" KYVAULT_NO_TELEMETRY=1
+  kyvault init
+  kyvault key set example demo sample-value
+  kyvault alias set demo_key secret://example/demo
+  kyvault run --env DEMO_KEY=demo_key -- sh -c 'test "$DEMO_KEY" = sample-value && echo OK'
+)
+```
+
+看到 `OK` 就说明子进程通过别名拿到了示例值。退出后临时库会自动删除。请勿把真实密钥写进命令行。
+
+用 `kyvault ui` 在本机保存自己的密钥后，就可以把它传给信任的脚本。以 `secret://openai/api-key` 为例。
 
 ```sh
 kyvault alias set openai_key secret://openai/api-key

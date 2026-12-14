@@ -12,7 +12,7 @@
 | Choose your tool | What you can do | Download |
 | --- | --- | --- |
 | **Ky for Mac** | Find a password; get warned when you copy a secret, with the entry hidden and the clipboard cleared on time; keep encrypted private notes. | [Mac 0.5.0 · Apple Silicon (arm64)](https://github.com/webkubor/kyvault/releases/download/desktop-v0.5.0/Ky_0.5.0_aarch64.dmg) |
-| **Kyvault CLI** | Pass an API key or token to a child process by alias. Your command contains only the alias. | [CLI 2.8.5 · macOS, Linux, Windows](https://github.com/webkubor/kyvault/releases/tag/v2.8.5) |
+| **Kyvault CLI** | Pass an API key or token to a child process by alias. Your command contains only the alias. | [CLI 2.8.6 · macOS, Linux, Windows](https://github.com/webkubor/kyvault/releases/tag/v2.8.6) |
 
 [Website](https://webkubor.github.io/kyvault/) · [中文](README.md)
 
@@ -43,7 +43,25 @@ Sync your password vault to a private GitHub or GitLab repository. The master ke
 
 ## From the terminal
 
-Install with `cargo install kyvault`. If you’ve saved a key at `secret://openai/api-key`, give it an alias and run your script.
+Download the CLI above, extract it and put `kyvault` on your `PATH`, or run `cargo install kyvault`. On macOS or Linux, paste the entire block to try a sample value in a temporary vault.
+
+```sh
+(
+  set -e
+  demo_dir=$(mktemp -d)
+  trap 'rm -rf "$demo_dir"' EXIT
+  unset KYVAULT_BACKEND
+  export KYVAULT_STORE_DIR="$demo_dir" KYVAULT_NO_TELEMETRY=1
+  kyvault init
+  kyvault key set example demo sample-value
+  kyvault alias set demo_key secret://example/demo
+  kyvault run --env DEMO_KEY=demo_key -- sh -c 'test "$DEMO_KEY" = sample-value && echo OK'
+)
+```
+
+`OK` confirms the child process received the sample value through the alias. The temporary vault is deleted on exit. Keep real credentials out of shell commands.
+
+Use `kyvault ui` to save your key locally. For example, if you saved it at `secret://openai/api-key`, pass it to a trusted script like this.
 
 ```sh
 kyvault alias set openai_key secret://openai/api-key
