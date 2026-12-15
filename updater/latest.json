@@ -1,11 +1,11 @@
 {
-  "version": "0.5.0",
-  "notes": "密码库按平台浏览，带平台 logo；菜单栏「查找密码…」（⌥⌘K）输入平台名回车即复制，30 秒后自动清空。",
-  "pub_date": "2026-12-11T08:10:50Z",
+  "version": "0.6.0",
+  "notes": "新增「AI 账单与 Token 额度」看板，支持多平台密钥有效性/余额实时探测、快捷记账、乐观 UI 即时反馈与失败回滚。",
+  "pub_date": "2026-12-15T06:12:00Z",
   "platforms": {
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUOXRnZElteEhSbTU5VjI0MEFKcHNtQTZlRW5wdW40Mi8zdExMcXJSL0hieldBelFiVk9wWEFRUnJzMkxnQXJaV2tCWDc5aVhNTW9aQWNtc0wxeVYxOW9waFQyNEkyUHd3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTc2NDgxCWZpbGU6S3kuYXBwLnRhci5negl2ZXJzaW9uOjAuNS4wCkUzSXRjY1ZWL0Q3cm5BUkVxSjkwaTVjTDZ4NnorOENtQzRYUDRBVzdndW9KQWc2cjI3aEVLVzIwZUVpVlJSRVFqZHhsQnZOempvUGNtUm5TSjV4dkRnPT0K",
-      "url": "https://github.com/webkubor/kyvault/releases/download/desktop-v0.5.0/Ky.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUOXRnZElteEhSbXpMellVRWs2dlVFM2VUUUJIYmF6R1pIZWR2R2dJVm83b1o2SzdMWjFBcTl2ZmlxeTBBcWh3YnRDcjQvWFFVbUJ0cGVqUGpxN0c0S0xmWTg5ekhyQVFBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MzE1MDM3CWZpbGU6S3kuYXBwLnRhci5negl2ZXJzaW9uOjAuNi4wCm5CcmhRenVrdFpiRVBraG4ra2xWQkpxYjQ1bm55M2ZmMWVZM0ROUExicDhCMWlraFZuN3d1dXppRjVET002Nm5OSm1LTi9sL1hkR0ZDbjVmYVRzRkNnPT0K",
+      "url": "https://github.com/webkubor/kyvault/releases/download/desktop-v0.6.0/Ky.app.tar.gz"
     }
   }
 }

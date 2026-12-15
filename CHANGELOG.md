@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+## 桌面版 0.6.0（macOS）
+
+> **一句话摘要**：新增「AI 账单与 Token 额度」看板，支持本地加密记账、多平台 Token 有效性/余额实时探测与乐观 UI 交互。
+> EN: Added an “AI Billing & Token Quota” view with local encrypted ledger, live multi-provider token validity/balance probing, and optimistic UI interactions.
+
+- 新增「AI 账单与 Token 额度」侧栏视图：汇总结算币种（CNY / USD）与各平台花费占比条，支持快捷平台芯片与惯性记忆上次平台/币种。
+  - EN: New “AI Billing & Token Quota” sidebar view with CNY/USD totals, provider spend share bars, quick-pick platform chips, and last-used provider/currency memory.
+- 支持 `DeepSeek`、`OpenRouter`、`Moonshot`、`SiliconFlow`、`OpenAI`、`Anthropic`、`Google Gemini` 密钥有效性及余额实时探测，带顶部进度条、脉冲状态、`全部 / 有效 / 异常 / 未探测` 筛选与一键复制 `ky://…` 引用。
+  - EN: Live validity and balance probing across DeepSeek, OpenRouter, Moonshot, SiliconFlow, OpenAI, Anthropic, and Google Gemini, with progress indicator, status filters, relative timestamps, and one-click `ky://…` reference copy.
+- 记账与删账支持乐观 UI（本地即时重算并在后台落盘，失败自动回滚并提示），账单与探测均带时间戳并过滤无效记录。
+  - EN: Optimistic add/delete bill updates with automatic rollback on failure, timestamps on bills/probes, and invalid-entry filtering.
+
 ## [2.8.6] - 2026-12-13
 
 - 修复：`ky list`（文本与 `--json`）、`ky inspect`、`ky identity`、`ky request list --json` / `status` 的元信息输出不再带出 account 备注里的明文 —— 2026-10-11 从旧 D1 迁移的一批条目把整段描述连同 `D1extra={...}` JSON、密码、卡号、手机号写进了自由文本 account 字段。新增 `redact` 模块在打印前对副本统一脱敏（JSON blob 保留键名丢弃值；token/password/密码 等敏感键值对的值换成 `***`；token 样长串只留前 4 位；卡号与大陆手机号按位掩码），存储值与匹配、身份分组逻辑不变。排查密钥只查指定别名，不跑宽口径 `ky list`。
