@@ -33,26 +33,7 @@ function wipeForms() {
   $('#agent-request-form').reset();
 }
 
-function lockView() {
-  clearHome();
-  clearAccount();
-  closeWorkspace();
-  state.platform = '';
-  epoch++;
-  state.locked = true;
-  state.snapshot = null;
-  state.entry = null;
-  state.selectedId = null;
-  state.filter = '';
-  $('#search').value = '';
-  $('#entries').replaceChildren();
-  $('#detail').replaceChildren();
-  $('#detail').hidden = true;
-  wipeForms();
-  $$('dialog').forEach((d) => { if (d.open) d.close(); });
-  $('#locked').showModal();
-  setStatus('status.hidden');
-}
+function lockView() {}
 async function refresh() {
   if (!desktop) return;
   const generation = epoch;
@@ -112,7 +93,6 @@ function confirm(titleKey, copyKey, labelKey, vars) {
 }
 $('#confirm-action').addEventListener('click', () => $('#confirm').close('yes'));
 $('#confirm-cancel').addEventListener('click', () => $('#confirm').close('no'));
-$('#locked').addEventListener('cancel', (e) => e.preventDefault());
 
 $$('.close').forEach((button) => button.addEventListener('click', () => button.closest('dialog').close()));
 $('#credential').addEventListener('close', wipeForms);
@@ -536,25 +516,6 @@ $('#clear').addEventListener('click', async () => {
     await action('clear_history', {}, 'status.historyCleared');
   }
 });
-$('#lock').addEventListener('click', async () => {
-  try { await invoke('lock_app'); lockView(); }
-  catch { setError('err.lock'); }
-});
-$('#unlock').addEventListener('click', async () => {
-  try {
-    await invoke('unlock_app');
-    state.locked = false;
-    $('#locked').close();
-    setFormError('#unlock-error', null);
-    await refresh();
-    if (!state.locked && state.view === 'account') renderAccount();
-    if (!state.locked && workspaceViews.has(state.view)) await openWorkspace(state.view);
-    setStatus('status.ready');
-    // 锁定期间到达的 Agent 录入请求，现在补弹。
-    tryOpenAgentRequest();
-  } catch { setFormError('#unlock-error', 'locked.err'); }
-});
-
 // Collapsible toolbar (chrome, not content).
 $('#collapse-toolbar').addEventListener('click', () => {
   const collapsed = $('main').classList.toggle('collapsed');
@@ -639,7 +600,6 @@ if (desktop) {
     listen('app-unlocked', async () => {
       if (!state.locked) return;
       state.locked = false;
-      $('#locked').close();
       await refresh();
     }),
     // "Show" in the lookup panel opens the credential here before the native sheet appears.
@@ -687,7 +647,6 @@ if (desktop) {
         { label: $('#add')?.textContent.trim() || '新建', group: '操作', shortcut: '⌘N', run: () => $('#add')?.click() },
         { label: '搜索当前列表', group: '操作', shortcut: '⌘F', run: () => (workspaceViews.has(state.view) ? $('#workspace input[type=search]') : $('#search'))?.focus() },
         { label: $('#about')?.textContent.trim() || '关于 / 检查更新', group: '操作', run: () => $('#about')?.click() },
-        { label: $('#lock')?.textContent.trim() || '锁定', group: '安全', run: () => $('#lock')?.click() },
         ...themeActions,
       ];
     },

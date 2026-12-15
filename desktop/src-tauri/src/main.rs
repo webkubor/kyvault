@@ -142,18 +142,6 @@ fn main() {
                     let Ok(mut session) = state.session.lock() else {
                         continue;
                     };
-                    if !session.locked
-                        && session.last_activity.elapsed() >= Duration::from_secs(300)
-                    {
-                        // The idle cover masks the main window only. Clipboard
-                        // capture and the tray's recent copies keep running;
-                        // the user's monitoring choice survives in prefs.json.
-                        session.locked = true;
-                        drop(session);
-                        let _ = handle.emit("app-locked", ());
-                        let _ = tray::refresh(&handle);
-                        continue;
-                    }
                     if let Some((deadline, fingerprint)) = session.clear_at {
                         if Instant::now() >= deadline {
                             if clipboard.is_none() {
@@ -242,6 +230,9 @@ fn main() {
                     }
                 }
             });
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.set_content_protected(true);
+            }
             kyvault::analytics::app_open();
             Ok(())
         })
