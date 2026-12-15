@@ -1,0 +1,26 @@
+#ai-billing { padding: 4px 2px 24px; display: grid; gap: 16px; }
+#ai-billing[hidden] { display: none; }
+.aib-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.aib-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.aib-kpi { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 12px 14px; display: grid; gap: 4px; }
+.aib-kpi-label { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.aib-kpi-val { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.aib-panel { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 14px; display: grid; gap: 10px; }
+.aib-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.aib-panel-head h3 { margin: 0; font-size: 13px; font-weight: 600; }
+.aib-bars { display: grid; gap: 8px; }
+.aib-bar-row { display: grid; grid-template-columns: 92px 1fr 72px; align-items: center; gap: 10px; font-size: 12px; }
+.aib-bar-track { height: 8px; border-radius: 99px; background: var(--surface-2, rgba(128,128,128,.16)); overflow: hidden; }
+.aib-bar-fill { height: 100%; border-radius: 99px; background: var(--accent, #2f8f6b); transition: width .25s ease; }
+.aib-tokens { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.aib-token { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 6px; background: var(--bg); }
+.aib-token-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; }
+.aib-token-ref { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 11px; color: var(--muted); }
+.aib-pill { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: var(--surface-2, rgba(128,128,128,.16)); color: var(--muted); }
+.aib-pill.live { color: #1f8f5f; background: rgba(31,143,95,.14); }
+.aib-pill.error { color: #c44a3f; background: rgba(196,74,63,.14); }
+.aib-bill-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; align-items: center; }
+.aib-bills { display: grid; gap: 6px; }
+.aib-bill-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); font-size: 12.5px; }
+.aib-bill-meta { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.aib-bill-amt { font-weight: 600; font-variant-numeric: tabular-nums; }

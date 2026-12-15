@@ -14,6 +14,7 @@ const { t, applyLanguage, syncLanguageFromSnapshot, currentLang, LANG_KEY, onLan
 const workspaceViews = new Set(['private']);
 const { openWorkspace, closeWorkspace, canLeaveWorkspace, workspaceHasPendingWork } = await import('./workspace.js');
 const { renderHome, clearHome } = await import('./home.js');
+const { renderAiBilling, clearAiBilling } = await import('./ai-billing.js');
 const { renderAccount, clearAccount } = await import('./account.js');
 const { installControls } = await import('./controls.js');
 const { initCommandPalette } = await import('./palette.js');
@@ -346,9 +347,11 @@ async function navigate(view) {
   if (state.locked) return;
   closeWorkspace();
   clearAccount();
+  clearAiBilling();
   clearHome();
   setView(view);
   if (view === 'home') renderHome(state.snapshot);
+  if (view === 'ai-billing') renderAiBilling(false);
   if (view === 'account') renderAccount();
   if (workspaceViews.has(view)) await openWorkspace(view);
 }

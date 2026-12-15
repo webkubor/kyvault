@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="controls.css">
   <link rel="stylesheet" href="palette.css">
   <link rel="stylesheet" href="vault.css">
+  <link rel="stylesheet" href="ai-billing.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -30,6 +31,7 @@
     <select id="appearance-select" data-i18n-aria="theme.title"><option value="system" data-i18n="theme.system">系统</option><option value="light" data-i18n="theme.light">浅色</option><option value="dark" data-i18n="theme.dark">深色</option></select>
     <nav>
       <button class="nav-item" data-view="vault" data-i18n-aria="nav.vault"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.vault"></span></button>
+      <button class="nav-item" data-view="ai-billing" data-i18n-aria="nav.aiBilling"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.aiBilling"></span></button>
       <button class="nav-item" data-view="private" data-i18n-aria="nav.private"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.private"></span></button>
       <div class="nav-group" data-i18n="group.more"></div>
       <button class="nav-item" data-view="history" data-i18n-aria="nav.history"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.history"></span></button>
@@ -76,6 +78,7 @@
 
     </div>
     <section id="home" hidden></section>
+    <section id="ai-billing" hidden></section>
     <section id="account" hidden></section>
     <section id="workspace" hidden></section>
     <section id="settings" class="settings" hidden>
