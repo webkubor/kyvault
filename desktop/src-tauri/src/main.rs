@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod account;
+mod agent_access;
 mod ai_billing;
 mod commands;
 mod feedback;
@@ -293,7 +294,11 @@ fn main() {
             feedback::check_feedback_receipt,
             ai_billing::ai_billing_overview,
             ai_billing::ai_bill_add,
-            ai_billing::ai_bill_delete
+            ai_billing::ai_bill_delete,
+            agent_access::agent_access_overview,
+            agent_access::agent_access_grant,
+            agent_access::agent_access_revoke,
+            agent_access::agent_access_install_mcp
         ])
         .run(tauri::generate_context!())
         .expect("Ky desktop failed to start");

@@ -350,6 +350,7 @@ export function setView(view) {
   const workspace = view === 'private';
   showEl($('#home'), view === 'home');
   showEl($('#ai-billing'), view === 'ai-billing');
+  showEl($('#agents'), view === 'agents');
   showEl($('#account'), view === 'account');
   showEl($('#toolbar'), view !== 'home');
   $('main').dataset.view = view;
@@ -360,9 +361,9 @@ export function setView(view) {
   state.filter = '';
   state.platform = '';
   $('#search').value = '';
-  showEl($('#add'), view !== 'settings' && view !== 'ai-billing');
+  showEl($('#add'), view !== 'settings' && view !== 'ai-billing' && view !== 'agents');
   showEl($('#search-row'), collection);
-  showEl($('#library'), view !== 'settings' && view !== 'ai-billing');
+  showEl($('#library'), view !== 'settings' && view !== 'ai-billing' && view !== 'agents');
   showEl($('#settings'), view === 'settings');
   $$('.nav-item').forEach((b) =>
     b.setAttribute('aria-current', b.dataset.view === view ? 'page' : 'false')

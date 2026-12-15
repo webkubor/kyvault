@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "runtimes": [
+    {
+      "id": "claude",
+      "name": "Claude Code",
+      "cli": "claude",
+      "color": "#D97757",
+      "icon": "claude.svg",
+      "configDir": "~/.claude",
+      "skillsDir": "~/.claude/skills",
+      "mcpConfig": "~/.claude.json",
+      "mcpKey": "mcpServers",
+      "mcpFormat": "json",
+      "sessionDir": "~/.claude/projects"
+    },
+    {
+      "id": "codex",
+      "name": "Codex CLI",
+      "cli": "codex",
+      "color": "#10A37F",
+      "icon": "openai.svg",
+      "configDir": "~/.codex",
+      "skillsDir": "~/.codex/skills",
+      "mcpConfig": "~/.codex/config.toml",
+      "mcpKey": "mcp_servers",
+      "mcpFormat": "toml",
+      "sessionDir": "~/.codex/sessions"
+    },
+    {
+      "id": "antigravity",
+      "name": "Antigravity",
+      "cli": "agy",
+      "color": "#4285F4",
+      "icon": "googlegemini.svg",
+      "configDir": "~/.gemini/antigravity",
+      "skillsDir": "~/.gemini/antigravity/skills",
+      "mcpConfig": "~/.gemini/antigravity/mcp_config.json",
+      "mcpKey": "mcpServers",
+      "mcpFormat": "json",
+      "sessionDir": "~/.gemini/antigravity/brain"
+    },
+    {
+      "id": "cursor",
+      "name": "Cursor",
+      "cli": "cursor",
+      "color": "#18181B",
+      "icon": "cursor.svg",
+      "configDir": "~/.cursor",
+      "skillsDir": "~/.cursor/skills",
+      "mcpConfig": "~/.cursor/mcp.json",
+      "mcpKey": "mcpServers",
+      "mcpFormat": "json"
+    },
+    {
+      "id": "opencode",
+      "name": "OpenCode",
+      "cli": "opencode",
+      "color": "#27272A",
+      "icon": "opencode.svg",
+      "configDir": "~/.config/opencode",
+      "skillsDir": "~/.config/opencode/skills",
+      "mcpConfig": "~/.config/opencode/opencode.json",
+      "mcpKey": "mcp",
+      "mcpFormat": "json"
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini CLI",
+      "cli": "gemini",
+      "color": "#1A73E8",
+      "icon": "googlegemini.svg",
+      "configDir": "~/.gemini",
+      "skillsDir": "~/.gemini/config/skills",
+      "mcpConfig": "~/.gemini/settings.json",
+      "mcpKey": "mcpServers",
+      "mcpFormat": "json"
+    },
+    {
+      "id": "dsh",
+      "name": "DeepSeek Harness",
+      "cli": "dsh",
+      "color": "#4D6BFE",
+      "icon": "deepseek.svg",
+      "configDir": "~/.dsh",
+      "skillsDir": "~/.dsh/skills",
+      "mcpConfig": "~/.dsh/mcp.json",
+      "mcpKey": "mcpServers",
+      "mcpFormat": "json"
+    },
+    {
+      "id": "magpie",
+      "name": "Magpie",
+      "cli": "magpie",
+      "color": "#7C3AED",
+      "icon": "magpie.svg",
+      "configDir": "~/.config/magpie",
+      "skillsDir": "~/.config/magpie/library/skills",
+      "mcpConfig": "~/.config/magpie/mcp.json",
+      "mcpKey": "mcpServers",
+      "mcpFormat": "json"
+    },
+    {
+      "id": "hermes",
+      "name": "Hermes",
+      "cli": "hermes",
+      "color": "#F59E0B",
+      "icon": "hermes.svg",
+      "configDir": "~/.hermes",
+      "skillsDir": "~/.hermes/skills",
+      "mcpConfig": "~/.hermes/mcp.json",
+      "mcpKey": "mcpServers",
+      "mcpFormat": "json",
+      "profiles": true
+    }
+  ]
+}

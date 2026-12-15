@@ -15,6 +15,7 @@ const workspaceViews = new Set(['private']);
 const { openWorkspace, closeWorkspace, canLeaveWorkspace, workspaceHasPendingWork } = await import('./workspace.js');
 const { renderHome, clearHome } = await import('./home.js');
 const { renderAiBilling, clearAiBilling } = await import('./ai-billing.js');
+const { renderAgents, clearAgents } = await import('./agents.js');
 const { renderAccount, clearAccount } = await import('./account.js');
 const { installControls } = await import('./controls.js');
 const { initCommandPalette } = await import('./palette.js');
@@ -352,6 +353,7 @@ async function navigate(view) {
   setView(view);
   if (view === 'home') renderHome(state.snapshot);
   if (view === 'ai-billing') renderAiBilling(false);
+  if (view === 'agents') renderAgents();
   if (view === 'account') renderAccount();
   if (workspaceViews.has(view)) await openWorkspace(view);
 }
