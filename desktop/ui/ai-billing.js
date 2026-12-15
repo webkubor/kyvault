@@ -96,17 +96,24 @@ function paint(root) {
     const top = el('div', 'aib-token-top');
     top.append(el('span', '', `${tok.platform} · ${tok.name}`));
     const p = tok.probe || {};
-    let pillText = '已加密';
+    let pillText = '未探测';
     let pillCls = 'aib-pill';
     if (p.status === 'live' && p.balance !== undefined && p.balance !== null) {
       pillText = fmtMoney(p.balance, p.currency || 'CNY');
       pillCls += ' live';
+    } else if (p.status === 'valid') {
+      pillText = '有效';
+      pillCls += ' live';
+    } else if (p.status === 'invalid') {
+      pillText = '已失效';
+      pillCls += ' error';
     } else if (p.status === 'error') {
-      pillText = '探测失败';
+      pillText = '网络异常';
       pillCls += ' error';
     }
     top.append(el('span', pillCls, pillText));
-    card.append(top, el('span', 'aib-token-ref', `${tok.reference} (${tok.masked})`));
+    const checkedLabel = p.checked_at ? ` · ${new Date(Number(p.checked_at) * 1000).toLocaleTimeString()}` : '';
+    card.append(top, el('span', 'aib-token-ref', `${tok.reference} (${tok.masked})${checkedLabel}`));
     if (p.limit && p.used !== undefined) {
       const pct = Math.min(100, Math.round((Number(p.used) / Number(p.limit)) * 100));
       const track = el('div', 'aib-bar-track');

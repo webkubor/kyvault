@@ -15,6 +15,16 @@ pub struct AiBillItem {
     pub currency: String,
     pub cycle: String,
     pub month: String,
+    #[serde(default)]
+    pub created_at: String,
+}
+
+fn now_iso() -> String {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    format!("{secs}")
 }
 
 fn bills_path(state: &DesktopState) -> PathBuf {
@@ -145,7 +155,38 @@ fn probe_provider_balance(platform: &str, token: &str) -> serde_json::Value {
         }
         return json!({ "status": "error" });
     }
-    json!({ "status": "stored" })
+    if p.contains("openai") {
+        let resp = ureq::get("https://api.openai.com/v1/models")
+            .set("Authorization", &format!("Bearer {token}"))
+            .timeout(timeout)
+            .call();
+        return match resp {
+            Ok(_) => json!({ "status": "valid", "checked_at": now_iso() }),
+            Err(ureq::Error::Status(401 | 403, _)) => json!({ "status": "invalid", "checked_at": now_iso() }),
+            Err(_) => json!({ "status": "error", "checked_at": now_iso() }),
+        };
+    }
+    if p.contains("anthropic") || p.contains("claude") {
+        let resp = ureq::get("https://api.anthropic.com/v1/models")
+            .set("x-api-key", token)
+            .set("anthropic-version", "2023-06-01")
+            .timeout(timeout)
+            .call();
+        return match resp {
+            Ok(_) => json!({ "status": "valid", "checked_at": now_iso() }),
+            Err(ureq::Error::Status(401 | 403, _)) => json!({ "status": "invalid", "checked_at": now_iso() }),
+            Err(_) => json!({ "status": "error", "checked_at": now_iso() }),
+        };
+    }
+    if p.contains("gemini") || p.contains("google") {
+        let url = format!("https://generativelanguage.googleapis.com/v1beta/models?key={token}");
+        return match ureq::get(&url).timeout(timeout).call() {
+            Ok(_) => json!({ "status": "valid", "checked_at": now_iso() }),
+            Err(ureq::Error::Status(400 | 401 | 403, _)) => json!({ "status": "invalid", "checked_at": now_iso() }),
+            Err(_) => json!({ "status": "error", "checked_at": now_iso() }),
+        };
+    }
+    json!({ "status": "stored", "checked_at": now_iso() })
 }
 
 #[tauri::command]
@@ -219,7 +260,12 @@ pub fn ai_bill_add(
     month: String,
     state: State<'_, DesktopState>,
 ) -> std::result::Result<AiBillItem, String> {
+    if provider.trim().is_empty() || title.trim().is_empty() || !amount.is_finite() || amount <= 0.0 {
+        return Err("请输入有效的平台、项目名称与大于 0 的金额".into());
+    }
     let mut bills = load_bills(&state);
+    // 自动清理无效历史垃圾（金额 <= 0 或空标题）
+    bills.retain(|b| b.amount.is_finite() && b.amount > 0.0 && !b.title.trim().is_empty());
     let item = AiBillItem {
         id: uuid::Uuid::new_v4().to_string(),
         provider: provider.trim().to_string(),
@@ -228,6 +274,7 @@ pub fn ai_bill_add(
         currency: if currency == "USD" { "USD".into() } else { "CNY".into() },
         cycle: if cycle == "once" { "once".into() } else { "monthly".into() },
         month: month.trim().to_string(),
+        created_at: now_iso(),
     };
     bills.insert(0, item.clone());
     save_bills(&state, &bills)?;
