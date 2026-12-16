@@ -136,8 +136,13 @@
       <label for="credential-type" data-i18n="cred.type"></label>
       <select class="ky-control" id="credential-type"><option value="Password" data-i18n="cred.password"></option><option value="API Key" data-i18n="cred.key"></option></select>
       <label for="secret-value" data-i18n="cred.value.label"></label>
-      <input class="ky-control" id="secret-value" type="password" required autocomplete="new-password" spellcheck="false">
+      <div class="secret-input-row">
+        <input class="ky-control" id="secret-value" type="password" required autocomplete="new-password" spellcheck="false">
+        <button type="button" id="secret-value-toggle" class="secret-toggle" aria-pressed="false" data-i18n="cred.reveal"></button>
+      </div>
+      <p class="secret-paste-meta" id="secret-paste-meta" hidden></p>
       <p class="hint" id="cred-verify-hint" data-i18n="cred.value.hint"></p>
+      <p class="req-progress" id="secret-progress" role="status" hidden></p>
       <details class="cred-advanced">
         <summary data-i18n="cred.advanced.label"></summary>
         <p class="hint" data-i18n="cred.advanced.hint"></p>
@@ -156,12 +161,27 @@
   <dialog id="agent-request" aria-labelledby="agent-request-title">
     <form id="agent-request-form" autocomplete="off">
       <div class="dialog-heading"><h2 id="agent-request-title" data-i18n="req.title"></h2><button type="button" class="quiet close" data-i18n-aria="dialog.close" aria-label="">×</button></div>
-      <p id="agent-request-meta" class="hint"></p>
-      <label for="agent-request-value" data-i18n="cred.value.label"></label>
-      <input class="ky-control" id="agent-request-value" type="password" required autocomplete="new-password" spellcheck="false">
-      <p class="hint" id="agent-request-hint" data-i18n="req.paste.hint"></p>
-      <p id="agent-request-error" class="error" role="alert" hidden></p>
-      <div class="dialog-actions"><button type="button" id="agent-request-discard" class="quiet" data-i18n="req.discard"></button><button class="primary" type="submit" data-i18n="req.save"></button></div>
+      <div id="agent-request-entry">
+        <div id="agent-request-target" class="req-target-bar" hidden></div>
+        <p id="agent-request-meta" class="hint"></p>
+        <label for="agent-request-value" data-i18n="cred.value.label"></label>
+        <div class="secret-input-row">
+          <input class="ky-control" id="agent-request-value" type="password" required autocomplete="new-password" spellcheck="false">
+          <button type="button" id="agent-request-toggle" class="secret-toggle" aria-pressed="false" data-i18n="cred.reveal"></button>
+        </div>
+        <p class="secret-paste-meta" id="agent-request-paste-meta" hidden></p>
+        <p class="hint" id="agent-request-hint" data-i18n="req.paste.hint"></p>
+        <p class="req-progress" id="agent-request-progress" role="status" hidden></p>
+        <p id="agent-request-error" class="error" role="alert" hidden></p>
+        <div class="dialog-actions"><button type="button" id="agent-request-discard" class="quiet" data-i18n="req.discard"></button><button class="primary" id="agent-request-submit" type="submit" data-i18n="req.save"></button></div>
+      </div>
+      <div id="agent-request-receipt" class="req-receipt" hidden>
+        <div class="req-receipt-head"><span class="req-receipt-check" aria-hidden="true">✓</span><strong id="agent-request-receipt-title"></strong></div>
+        <p id="agent-request-receipt-verify" class="req-receipt-verify"></p>
+        <dl id="agent-request-receipt-meta" class="req-receipt-meta"></dl>
+        <p id="agent-request-receipt-foot" class="hint"></p>
+        <div class="dialog-actions"><button type="button" id="agent-request-done" class="primary" data-i18n="req.done"></button></div>
+      </div>
     </form>
   </dialog>
 

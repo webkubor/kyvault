@@ -19,8 +19,16 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 pub fn show(app: &tauri::AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
+    }
+}
+
+fn notify_request_arrival(app: &tauri::AppHandle, _id: &str) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.request_user_attention(Some(tauri::UserAttentionType::Informational));
     }
 }
 
@@ -38,6 +46,7 @@ fn main() {
                 .and_then(|i| args.get(i + 1))
             {
                 let _ = app.emit("request-credential", id.to_string());
+                notify_request_arrival(app, id);
             }
             show(app)
         }))
@@ -111,6 +120,7 @@ fn main() {
             {
                 let handle = app.handle().clone();
                 let id = id.to_string();
+                notify_request_arrival(&handle, &id);
                 // 前端模块加载需要一点时间；延迟发射避免事件被吞。
                 std::thread::spawn(move || {
                     std::thread::sleep(Duration::from_millis(800));

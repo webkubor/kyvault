@@ -19,6 +19,8 @@ const { renderAgents, clearAgents } = await import('./agents.js');
 const { renderAccount, clearAccount } = await import('./account.js');
 const { installControls } = await import('./controls.js');
 const { initCommandPalette } = await import('./palette.js');
+const { notifyToast } = await import('./toast.js');
+const { formatPasteFeedback, formatSaveToast } = await import('./secret-feedback.js');
 installControls();
 let epoch = 0;
 let busy = false;
@@ -118,6 +120,55 @@ const PLATFORMS = [
 ];
 let agentRequest = null;
 
+function wireSecretInput(inputSel, toggleSel, metaSel) {
+  let revealed = false;
+  let lastPasted = false;
+  const input = $(inputSel);
+  const toggle = $(toggleSel);
+  const meta = $(metaSel);
+
+  function render() {
+    input.type = revealed ? 'text' : 'password';
+    input.classList.toggle('is-revealed', revealed);
+    toggle.setAttribute('aria-pressed', String(revealed));
+    toggle.textContent = t(revealed ? 'cred.hide' : 'cred.reveal');
+    const feedback = formatPasteFeedback(input.value, {
+      revealed,
+      pasted: lastPasted,
+      lang: currentLang(),
+    });
+    meta.hidden = !feedback.visible;
+    meta.textContent = feedback.text;
+    meta.dataset.warn = String(feedback.warn);
+  }
+
+  toggle.addEventListener('click', () => {
+    revealed = !revealed;
+    render();
+    input.focus();
+  });
+  input.addEventListener('paste', () => {
+    lastPasted = true;
+    setTimeout(render, 0);
+  });
+  input.addEventListener('input', () => {
+    if (!input.value) lastPasted = false;
+    render();
+  });
+
+  return {
+    reset() {
+      revealed = false;
+      lastPasted = false;
+      render();
+    },
+    refresh: render,
+  };
+}
+
+const manualSecretField = wireSecretInput('#secret-value', '#secret-value-toggle', '#secret-paste-meta');
+const requestSecretField = wireSecretInput('#agent-request-value', '#agent-request-toggle', '#agent-request-paste-meta');
+
 function resetCredentialForm() {
   const select = $('#credential-platforms');
   if (!select.options.length) {
@@ -129,6 +180,9 @@ function resetCredentialForm() {
     }
   }
   $('#cred-request-note').hidden = true;
+  $('#secret-progress').hidden = true;
+  $('#secret-progress').textContent = '';
+  manualSecretField.reset();
   updateCredentialHint();
   const advanced = $('#credential .cred-advanced');
   if (advanced) advanced.open = false;
@@ -171,27 +225,94 @@ $('#secret-form').addEventListener('submit', async (e) => {
     }
   } catch { return setFormError('#secret-error', 'cred.err.check'); }
   busy = true;
+  const submitBtn = $('#secret-form button[type="submit"]');
+  const progress = $('#secret-progress');
+  const savingKey = kind === 'Password' ? 'cred.savingLocal' : 'cred.saving';
+  submitBtn.disabled = true;
+  submitBtn.textContent = t(savingKey);
+  progress.textContent = t(savingKey);
+  progress.hidden = false;
   try {
-    await invoke('save_secret_with_meta', {
+    const receipt = await invoke('save_secret_with_meta', {
       reference,
       value,
       kind,
       account: account || null,
       alias: alias || null,
     });
-    setStatus('status.credSaved');
+    $('#secret-value').value = '';
+    manualSecretField.reset();
     $('#credential').close();
+    setStatus('status.credSaved');
+    const toastMsg = formatSaveToast(receipt, reference, currentLang());
+    const detailMsg = receipt && receipt.message ? `${toastMsg} · ${receipt.message}` : toastMsg;
+    notifyToast(detailMsg, { kind: 'success', id: 'cred-save-receipt' });
     await refresh();
   } catch (e) {
     // 透传后端的具体失败原因（如校验端点报错），别只给通用文案让用户猜。
     const detail = typeof e === 'string' ? e : (e && e.message) || '';
     setFormError('#secret-error', detail ? 'err.backend' : 'err.generic', detail ? { detail } : undefined);
-  } finally { busy = false; }
+  } finally {
+    busy = false;
+    submitBtn.disabled = false;
+    progress.hidden = true;
+    progress.textContent = '';
+    updateCredentialHint();
+  }
 });
+
+function setAgentRequestBusy(isBusy, isXiaomi) {
+  const submitBtn = $('#agent-request-submit');
+  const input = $('#agent-request-value');
+  const toggle = $('#agent-request-toggle');
+  const discard = $('#agent-request-discard');
+  const progress = $('#agent-request-progress');
+  input.disabled = isBusy;
+  toggle.disabled = isBusy;
+  discard.disabled = isBusy;
+  submitBtn.disabled = isBusy;
+  if (isBusy) {
+    const label = t(isXiaomi ? 'req.savingXiaomi' : 'req.saving');
+    submitBtn.textContent = label;
+    progress.textContent = label;
+    progress.hidden = false;
+  } else {
+    submitBtn.textContent = t(isXiaomi ? 'req.saveXiaomi' : 'req.save');
+    progress.hidden = true;
+    progress.textContent = '';
+  }
+}
+
+function showAgentRequestReceipt(request, outcome) {
+  $('#agent-request-entry').hidden = true;
+  $('#agent-request-receipt').hidden = false;
+  $('#agent-request-receipt-title').textContent = t('req.receipt.title');
+  $('#agent-request-receipt-verify').textContent = (outcome && outcome.message) || t('status.reqSaved');
+  const metaList = $('#agent-request-receipt-meta');
+  metaList.replaceChildren();
+  const rows = [
+    [t('req.receipt.ref'), (outcome && outcome.ref) || `secret://${request.platform}/${request.name}`],
+    outcome && outcome.last4 ? [t('req.receipt.tail'), `…${outcome.last4}`] : null,
+    outcome && outcome.alias ? [t('req.receipt.alias'), outcome.alias] : null,
+  ].filter(Boolean);
+  for (const [label, val] of rows) {
+    metaList.append(el('dt', null, label), el('dd', null, val));
+  }
+  $('#agent-request-receipt-foot').textContent = t('req.receipt.foot');
+  $('#agent-request-done').focus();
+}
 
 function openAgentRequest(request) {
   agentRequest = request;
   const isXiaomiPlan = request.platform === 'xiaomi';
+  $('#agent-request-entry').hidden = false;
+  $('#agent-request-receipt').hidden = true;
+  const targetBar = $('#agent-request-target');
+  const chips = [`secret://${request.platform}/${request.name}`];
+  if (request.alias) chips.push(`alias: ${request.alias}`);
+  if (request.requested_by) chips.push(`by: ${request.requested_by}`);
+  targetBar.textContent = chips.join('  ·  ');
+  targetBar.hidden = false;
   $('#agent-request-meta').textContent = t(isXiaomiPlan ? 'req.meta.xiaomi' : 'req.meta', {
     platform: request.platform,
     name: request.name,
@@ -199,10 +320,13 @@ function openAgentRequest(request) {
   }) + (request.note ? `\n${request.note}` : '');
   $('#agent-request-hint').textContent = t(isXiaomiPlan ? 'req.paste.xiaomi' : 'req.paste.hint');
   $('#agent-request-value').value = '';
+  requestSecretField.reset();
+  setAgentRequestBusy(false, isXiaomiPlan);
   setFormError('#agent-request-error', null);
   $('#agent-request').showModal();
   $('#agent-request-value').focus();
 }
+let pendingReqToast = null;
 $('#agent-request-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   // 锁定/忙碌时的录入尝试必须给出反馈 —— 静默吞掉会让人以为「存不进去」。
@@ -213,42 +337,60 @@ $('#agent-request-form').addEventListener('submit', async (e) => {
   }
   if (busy) return;
   const value = $('#agent-request-value').value;
+  const isXiaomiPlan = agentRequest.platform === 'xiaomi';
   setFormError('#agent-request-error', null);
   busy = true;
+  setAgentRequestBusy(true, isXiaomiPlan);
+  const currentReq = agentRequest;
   try {
-    await invoke('fulfill_request', { id: agentRequest.id, value });
+    const outcome = await invoke('fulfill_request', { id: currentReq.id, value });
+    $('#agent-request-value').value = '';
+    requestSecretField.reset();
     setStatus('status.reqSaved');
-    $('#agent-request').close();
+    showAgentRequestReceipt(currentReq, outcome);
+    pendingReqToast = formatSaveToast(outcome, `secret://${currentReq.platform}/${currentReq.name}`, currentLang());
     agentRequest = null;
     await refresh();
   } catch (e) {
-    // 透传后端校验失败的具体原因；请求仍在待处理，值保留在框里供重试。
+    // 透传后端校验失败的具体原因；请求仍在待处理，值保留在框里供点击「显示原文」核对重试。
     const detail = typeof e === 'string' ? e : (e && e.message) || '';
     setFormError('#agent-request-error', detail ? 'err.backend' : 'req.err.invalid', detail ? { detail } : undefined);
-  } finally { busy = false; }
+    notifyToast(detail || t('req.err.invalid'), { kind: 'error', id: 'req-save-error' });
+  } finally {
+    busy = false;
+    setAgentRequestBusy(false, isXiaomiPlan);
+  }
+});
+$('#agent-request-done').addEventListener('click', () => {
+  $('#agent-request').close();
 });
 $('#agent-request-discard').addEventListener('click', async () => {
   if (!agentRequest) return;
-  try { await invoke('discard_request', { id: agentRequest.id }); } catch {}
+  const id = agentRequest.id;
+  try { await invoke('discard_request', { id }); } catch {}
   $('#agent-request').close();
   agentRequest = null;
 });
-for (const id of ['agent-request']) $('#' + id).addEventListener('close', () => { agentRequest = null; });
+$('#agent-request').addEventListener('close', () => {
+  agentRequest = null;
+  $('#agent-request-value').value = '';
+  requestSecretField.reset();
+  if (pendingReqToast) {
+    const msg = pendingReqToast;
+    pendingReqToast = null;
+    notifyToast(msg, { kind: 'success', id: 'req-save-receipt' });
+  }
+});
+$('#credential').addEventListener('close', () => {
+  $('#secret-value').value = '';
+  manualSecretField.reset();
+});
 // 录入框里的键盘输入计入「活动」，但保留后端 5 分钟空闲锁。
 // 如果用户暂停过久，锁定会关闭弹窗并清除未保存内容；待请求保持在 inbox，
 // 解锁后上面的轮询会重新打开，用户可再次粘贴，不能静默丢掉请求。
 $('#agent-request-value').addEventListener('input', () => {
   if (state.locked || !desktop) return;
   invoke('touch_activity').catch(() => {});
-});
-// 用户粘贴完整密钥后直接走保存流程，不要求再点「校验并保存」。
-// 延迟到 paste 默认动作完成后提交，确保表单读到刚粘贴的值。
-$('#agent-request-value').addEventListener('paste', () => {
-  setTimeout(() => {
-    if (!busy && agentRequest && $('#agent-request').open) {
-      $('#agent-request-form').requestSubmit();
-    }
-  }, 0);
 });
 
 // Agent 通过 `ky request declare --open` 唤起 Ky.app 时，后端把 id 转成事件。
@@ -303,6 +445,8 @@ if (desktop) {
     }
   }
   openFirstPendingRequest();
+  // 窗口被 `open -a Ky.app` 切到前台时立即查 inbox，不必等 5 秒轮询。
+  window.addEventListener('focus', () => { openFirstPendingRequest(); });
   // 事件丢失兜底：轮询拿到 pending 请求就补弹（幂等 —— 弹窗开着就不重复开）。
   setInterval(async () => {
     if (state.locked || $('#agent-request').open || pendingRequestId) return;

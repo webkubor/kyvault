@@ -8,6 +8,10 @@
   max-width: min(26rem, calc(100vw - var(--s8)));
   pointer-events: none;
 }
+dialog > #toasts {
+  top: var(--s4);
+  bottom: auto;
+}
 .ky-toast {
   display: flex;
   align-items: center;

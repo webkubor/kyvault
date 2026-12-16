@@ -7,15 +7,19 @@ let announced;
 const text = (zh, en) => getLang() === 'en' ? en : zh;
 const host = () => document.getElementById('toasts');
 
-function place() {
+function place(closingDialog = null) {
   const node = host();
   if (!node) return;
-  const modal = document.activeElement?.closest('dialog:modal') || [...document.querySelectorAll('dialog:modal')].at(-1);
+  const openModals = [...document.querySelectorAll('dialog:modal')].filter((d) => d !== closingDialog && d.open);
+  const activeModal = document.activeElement?.closest('dialog:modal');
+  const modal = (activeModal && activeModal !== closingDialog && activeModal.open)
+    ? activeModal
+    : openModals.at(-1);
   const parent = modal || document.body;
   const live = document.getElementById('toast-live');
   if (node.parentElement !== parent && live) parent.append(node, live);
 }
-document.addEventListener('close', place, true);
+document.addEventListener('close', (e) => place(e.target), true);
 
 function remove(item) {
   clearTimeout(item.timer);

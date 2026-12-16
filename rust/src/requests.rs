@@ -550,14 +550,52 @@ fn note_failure(id: &str, message: &str) -> Result<()> {
     write_request(&inbox_dir()?, &req)
 }
 
-/// 唤起本机 Ky.app，把请求 id 作为参数传进去。
+#[cfg(target_os = "macos")]
+fn escape_applescript(input: &str) -> String {
+    input
+        .replace('\\', "\\\\")
+        .replace('"', "\\\"")
+        .replace(['\r', '\n'], " ")
+}
+
+#[cfg(target_os = "macos")]
+fn notify_macos_request(id: &str) {
+    use std::process::{Command, Stdio};
+
+    let body = match get(id) {
+        Ok(req) => {
+            let who = if req.requested_by.trim().is_empty() {
+                "Agent"
+            } else {
+                req.requested_by.trim()
+            };
+            format!(
+                "{who} 请求录入 {}/{}，请切回 Ky 窗口粘贴并核对保存",
+                req.spec.platform, req.spec.name
+            )
+        }
+        Err(_) => "收到新的密钥录入请求，请切回 Ky 窗口粘贴并核对保存".to_string(),
+    };
+    let script = format!(
+        "display notification \"{}\" with title \"Ky · 密钥录入请求\" sound name \"Glass\"",
+        escape_applescript(&body)
+    );
+    let _ = Command::new("osascript")
+        .arg("-e")
+        .arg(script)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn();
+}
+
+/// 唤起本机 Ky.app，把请求 id 作为参数传进去，并发送系统通知提醒用户。
 ///
 /// 返回 false 表示没找到 App —— 调用方应退回 `ky add` 的 Web 录入页。
 /// 这里只负责「叫醒」，真正的解密与写库由 App 进程完成，CLI 不碰密文。
 #[cfg(target_os = "macos")]
 pub fn open_desktop(id: &str) -> bool {
     // withGlobalTauri 的 App 注册了 single-instance，第二次启动会把 argv 转给
-    // 已在运行的实例，所以这里既能在未启动时拉起，也能在已运行时唤起窗口。
+    // 已在运行的实例；无论冷启动还是热唤醒，先发一条系统通知提醒用户切回 Ky。
     use std::process::{Command, Stdio};
 
     let candidates = [
@@ -570,6 +608,7 @@ pub fn open_desktop(id: &str) -> bool {
     let Some(app) = candidates.iter().find(|p| Path::new(p).is_dir()) else {
         return false;
     };
+    notify_macos_request(id);
     Command::new("open")
         .arg("-a")
         .arg(app)

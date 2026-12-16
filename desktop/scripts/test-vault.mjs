@@ -65,3 +65,31 @@ for (const entry of [login, appleId, host, handle]) {
   assert.ok(!shown.includes('secret://'), 'the reference never becomes the headline');
 }
 console.log('平台名、用途、类型、账号提取、中英文平台搜索与平台分组验证通过');
+
+const { inspectSecretInput, formatPasteFeedback, formatSaveToast } = await import('../ui/secret-feedback.js');
+assert.equal(inspectSecretInput('   ').empty, true);
+const pasted = inspectSecretInput('  demo-tok-1234567890abcdef  \n');
+assert.equal(pasted.trimmedLength, 25);
+assert.equal(pasted.hasOuterWhitespace, true);
+assert.equal(pasted.preview, 'demo…cdef');
+
+const maskedLine = formatPasteFeedback('  demo-tok-1234567890abcdef  ', { revealed: false, pasted: true, lang: 'zh-CN' });
+assert.equal(maskedLine.visible, true);
+assert.equal(maskedLine.warn, true);
+assert.ok(maskedLine.text.includes('已粘贴 25 字符'));
+assert.ok(maskedLine.text.includes('demo…cdef'));
+assert.ok(maskedLine.text.includes('首尾空白'));
+
+const revealedLine = formatPasteFeedback('demo-tok-1234567890abcdef', { revealed: true, pasted: true, lang: 'zh-CN' });
+assert.equal(revealedLine.warn, false);
+assert.ok(revealedLine.text.includes('原文已显示'));
+
+assert.equal(
+  formatSaveToast({ status: 'valid', ref: 'secret://openai/main', last4: 'cdef' }, '', 'zh-CN'),
+  '校验通过并已存入：secret://openai/main (…cdef)',
+);
+assert.equal(
+  formatSaveToast({ status: 'unverified', ref: 'secret://custom/main', last4: '1234' }, '', 'zh-CN'),
+  '已加密存入保险库：secret://custom/main (…1234)',
+);
+console.log('密钥粘贴反馈、原文对比提示与保存回执文案验证通过');
