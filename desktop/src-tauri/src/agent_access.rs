@@ -109,13 +109,69 @@ fn save_grants(state: &DesktopState, grants: &BTreeMap<String, Vec<String>>) -> 
     fs::write(&path, format!("{body}\n")).map_err(|e| e.to_string())
 }
 
+fn is_matching_toml_section(line: &str, mcp_key: &str, server: &str) -> bool {
+    let trimmed = line.trim();
+    if !trimmed.starts_with('[') || !trimmed.ends_with(']') {
+        return false;
+    }
+    let inner = trimmed[1..trimmed.len() - 1].trim();
+    let bare = format!("{mcp_key}.{server}");
+    let quoted = format!("{mcp_key}.\"{server}\"");
+    inner == bare
+        || inner.starts_with(&format!("{bare}."))
+        || inner == quoted
+        || inner.starts_with(&format!("{quoted}."))
+}
+
+fn strip_toml_server_section(text: &str, mcp_key: &str, server: &str) -> String {
+    let mut out = Vec::new();
+    let mut skipping = false;
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with('[') && trimmed.ends_with(']') {
+            if is_matching_toml_section(trimmed, mcp_key, server) {
+                skipping = true;
+                continue;
+            }
+            skipping = false;
+        }
+        if !skipping {
+            out.push(line);
+        }
+    }
+    let joined = out.join("\n").trim_end().to_string();
+    if joined.is_empty() {
+        String::new()
+    } else {
+        format!("{joined}\n")
+    }
+}
+
+fn upsert_toml_kyvault(original: &str, mcp_key: &str) -> String {
+    let base = strip_toml_server_section(original, mcp_key, "kyvault");
+    let block = format!("[{mcp_key}.kyvault]\ncommand = \"ky\"\nargs = [\"mcp\"]\n");
+    if base.is_empty() {
+        block
+    } else {
+        format!("{base}\n{block}")
+    }
+}
+
 fn check_mcp_configured(rt: &RuntimeDef, mcp_path: &Path) -> bool {
-    if rt.mcp_format != "json" || !mcp_path.is_file() {
+    if !mcp_path.is_file() {
         return false;
     }
     let Ok(raw) = fs::read_to_string(mcp_path) else {
         return false;
     };
+    if rt.mcp_format == "toml" {
+        return raw
+            .lines()
+            .any(|line| is_matching_toml_section(line, &rt.mcp_key, "kyvault"));
+    }
+    if rt.mcp_format != "json" {
+        return false;
+    }
     let Ok(Value::Object(root)) = serde_json::from_str::<Value>(&raw) else {
         return false;
     };
@@ -253,12 +309,27 @@ pub fn agent_access_install_mcp(agent_id: String) -> Result<String, String> {
         .into_iter()
         .find(|r| r.id == agent_id)
         .ok_or_else(|| format!("未知 Agent: {agent_id}"))?;
-    if rt.mcp_format != "json" {
-        return Err(format!("{} 使用 TOML 配置，暂不支持自动写入", rt.name));
-    }
     let mcp_path = expand_home(&rt.mcp_config);
     if let Some(parent) = mcp_path.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    if rt.mcp_format == "toml" {
+        let original = if mcp_path.is_file() {
+            let bak = PathBuf::from(format!("{}.bak", mcp_path.display()));
+            let _ = fs::copy(&mcp_path, bak);
+            fs::read_to_string(&mcp_path).map_err(|e| e.to_string())?
+        } else {
+            String::new()
+        };
+        let next = upsert_toml_kyvault(&original, &rt.mcp_key);
+        fs::write(&mcp_path, next).map_err(|e| e.to_string())?;
+        return Ok(mcp_path.display().to_string());
+    }
+    if rt.mcp_format != "json" {
+        return Err(format!(
+            "{} 使用 {} 配置，暂不支持自动写入",
+            rt.name, rt.mcp_format
+        ));
     }
     let mut root = if mcp_path.is_file() {
         let bak = PathBuf::from(format!("{}.bak", mcp_path.display()));
@@ -287,4 +358,23 @@ pub fn agent_access_install_mcp(agent_id: String) -> Result<String, String> {
     let out = serde_json::to_string_pretty(&Value::Object(root)).map_err(|e| e.to_string())?;
     fs::write(&mcp_path, format!("{out}\n")).map_err(|e| e.to_string())?;
     Ok("installed".to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn toml_upsert_preserves_other_sections_and_replaces_existing_kyvault() {
+        let initial = "model = \"o3\"\n\n[mcp_servers.other]\ncommand = \"other\"\n\n[mcp_servers.kyvault]\ncommand = \"old\"\n\n[mcp_servers.kyvault.env]\nFOO = \"1\"\n";
+        let updated = upsert_toml_kyvault(initial, "mcp_servers");
+        assert!(updated.contains("model = \"o3\""));
+        assert!(updated.contains("[mcp_servers.other]\ncommand = \"other\""));
+        assert!(!updated.contains("command = \"old\""));
+        assert!(!updated.contains("FOO = \"1\""));
+        assert!(updated.contains("[mcp_servers.kyvault]\ncommand = \"ky\"\nargs = [\"mcp\"]\n"));
+        assert!(updated
+            .lines()
+            .any(|l| is_matching_toml_section(l, "mcp_servers", "kyvault")));
+    }
 }

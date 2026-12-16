@@ -15,6 +15,10 @@ export const VIEW_META = {
   settings: 'view.settings',
 };
 
+function navKey(view) {
+  return view === 'ai-billing' ? 'nav.aiBilling' : 'nav.' + view;
+}
+
 // The view heading derives from the view, so it can be re-rendered whenever
 // the language changes.
 export function renderViewHeading() {
@@ -22,8 +26,8 @@ export function renderViewHeading() {
   const search = $('#search');
   search.placeholder = t(isSecretView() ? 'vault.search' : 'search.placeholder');
   search.setAttribute('aria-label', search.placeholder);
-  $('#view-title').textContent = VIEW_META[state.view] ? t(`${key}.title`) : t('nav.' + state.view);
-  for (const item of $$('.nav-item')) item.title = t('nav.' + item.dataset.view);
+  $('#view-title').textContent = VIEW_META[state.view] ? t(`${key}.title`) : t(navKey(state.view));
+  for (const item of $$('.nav-item')) item.title = t(navKey(item.dataset.view));
 }
 
 export function renderAddLabel() {
@@ -440,6 +444,10 @@ export function renderDetail() {
       reveal.dataset.action = 'show-secret';
       buttons.append(reveal);
     }
+    const rotate = el('button', 'quiet', t('vault.rotate'));
+    rotate.type = 'button';
+    rotate.dataset.action = 'rotate-secret';
+    buttons.append(rotate);
     field.append(buttons, el('p', 'hint', t('vault.clearHint')));
 
     const metadata = el('dl', 'vault-fields');

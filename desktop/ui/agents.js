@@ -98,8 +98,9 @@ function paint(root) {
 
     const mcpBtn = el('button', ag.mcp_configured ? 'quiet' : 'primary', ag.mcp_configured ? 'MCP 已接入' : '接入 MCP');
     mcpBtn.type = 'button';
-    mcpBtn.disabled = ag.mcp_configured || ag.mcp_format !== 'json';
-    if (ag.mcp_format !== 'json' && !ag.mcp_configured) mcpBtn.textContent = 'TOML 需手动';
+    const formatSupported = ag.mcp_format === 'json' || ag.mcp_format === 'toml';
+    mcpBtn.disabled = ag.mcp_configured || !formatSupported;
+    if (!formatSupported && !ag.mcp_configured) mcpBtn.textContent = '格式暂不支持';
     mcpBtn.addEventListener('click', async () => {
       mcpBtn.disabled = true;
       mcpBtn.textContent = '接入中…';
@@ -135,6 +136,7 @@ function paint(root) {
         paint(root);
         try {
           await invoke('agent_access_revoke', { agentId: ag.id, reference: ref });
+          notifyToast(`已撤销 ${ag.name} 对 ${ref} 的授权`, { kind: 'success' });
         } catch (err) {
           ag.authorized_refs = prev;
           paint(root);

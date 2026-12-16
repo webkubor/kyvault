@@ -477,6 +477,24 @@ $('#detail').addEventListener('click', async (e) => {
     try { await invoke('show_secret', { reference }); } catch { setError('err.generic'); }
     return;
   }
+  if (command === 'rotate-secret') {
+    $('#secret-form').reset();
+    setFormError('#secret-error', null);
+    resetCredentialForm();
+    const parts = (reference || '').replace(/^secret:\/\//, '').split('/');
+    $('#secret-platform').value = entry.platform || parts[0] || '';
+    $('#secret-name').value = entry.name || parts.slice(1).join('/') || 'main';
+    $('#credential-type').value = entry.kind === 'Password' ? 'Password' : 'API Key';
+    $('#secret-account').value = entry.account || '';
+    $('#secret-alias').value = (entry.aliases && entry.aliases[0]) || '';
+    updateCredentialHint();
+    const note = $('#cred-request-note');
+    note.textContent = t('cred.rotateNote', { ref: reference });
+    note.hidden = false;
+    $('#credential').showModal();
+    $('#secret-value').focus();
+    return;
+  }
   // Copy is an explicit click with the 30 s auto-clear; no extra confirmation.
   if (command === 'copy-secret') await action('copy_secret', { reference }, 'status.secretCopied');
   if (command === 'delete-secret' && await confirm('confirm.deleteSecret.title', 'confirm.deleteSecret.copy', 'confirm.deleteSecret.label', { ref: reference })) {

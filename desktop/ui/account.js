@@ -92,7 +92,9 @@ function paint(p) {
   const cursor = active?.selectionStart;
   const selectionEnd = active?.selectionEnd;
   let feedback = p.message ? label(p.message) : '';
-  if (p.message === 'verified') feedback += ' · ' + p.identity.username + ' @ ' + p.identity.host;
+  if (p.message === 'verified' && p.identity?.username) {
+    feedback += ' · ' + p.identity.username + ' @ ' + (p.identity.host || p.host);
+  }
   if (p.errorLocation) feedback += ' · ' + p.errorLocation;
   p.status.dataset.tone = p.tone || '';
   if (p.status.textContent !== feedback) p.status.textContent = feedback;
@@ -135,16 +137,16 @@ function paint(p) {
   if (p.message === 'auth' && /^[a-z0-9.-]+$/i.test(p.host)) {
     body.append(el('code','account-project',(p.provider==='github'?'gh':'glab')+' auth login --hostname '+p.host+' --web'));
   }
-  if (p.identity && p.message !== 'verified') body.append(el('p','',label('verified')+' · '+p.identity.username+' @ '+p.identity.host));
+  if (p.identity?.username && p.message !== 'verified') body.append(el('p','',label('verified')+' · '+p.identity.username+' @ '+(p.identity.host || p.host)));
   const t=p.target;
   if (t?.path) {
     body.append(el('h3','',label('target')), el('p','account-project',t.host+'/'+t.path+' · '+t.branch));
     if (t.bound) body.append(el('p','',label('last')+' · '+t.username));
     const args={provider:t.provider,host:t.host,path:t.path,branch:t.branch};
     if (!t.bound) body.append(button('bind', () => request(p,'account_bind',
-      {...args,provider:p.provider,username:p.identity.username}, result => {
+      {...args,provider:p.provider,username:p.identity?.username}, result => {
         p.target={...result,saved:result}; p.message='bound';
-      }), !p.identity || p.identity.host!==t.host));
+      }), !p.identity?.username || p.identity.host!==t.host));
     if (t.bound) body.append(button('sync', () => request(p,'account_sync',
       {...args,username:t.username}, result => {p.message=result;})));
   } else if (t && !t.saved) body.append(note('checkout'));
