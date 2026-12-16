@@ -15,6 +15,33 @@ export const VIEW_META = {
   settings: 'view.settings',
 };
 
+const PIN_KEY = 'ky_pinned_history';
+let historyType = 'all';
+
+function getPinnedSet() {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(PIN_KEY) || '[]'));
+  } catch {
+    return new Set();
+  }
+}
+
+function togglePin(id) {
+  const set = getPinnedSet();
+  const key = String(id);
+  if (set.has(key)) set.delete(key);
+  else set.add(key);
+  localStorage.setItem(PIN_KEY, JSON.stringify([...set]));
+  renderList();
+}
+
+function entryCategory(entry) {
+  if (entry.image) return 'image';
+  const body = String(entry.preview || entry.text || '').trim();
+  if (/^https?:\/\/\S+/i.test(body)) return 'link';
+  return 'text';
+}
+
 function navKey(view) {
   return view === 'ai-billing' ? 'nav.aiBilling' : 'nav.' + view;
 }
@@ -140,8 +167,36 @@ export function renderList() {
   list.className = '';
   if (isSecretView() && state.snapshot && entries.length) return renderVault(list, entries);
   const filtered = matched(entries);
+  const pinned = state.view === 'history' ? getPinnedSet() : new Set();
+  const visible = (state.view === 'history' && historyType !== 'all')
+    ? filtered.filter((e) => (historyType === 'pinned' ? pinned.has(String(e.id)) : entryCategory(e) === historyType))
+    : filtered;
+  if (state.view === 'history') {
+    visible.sort((a, b) => Number(pinned.has(String(b.id))) - Number(pinned.has(String(a.id))));
+  }
   list.replaceChildren();
-  showEl($('#empty'), filtered.length === 0);
+  showEl($('#empty'), visible.length === 0);
+
+  if (state.view === 'history' && entries.length) {
+    const bar = el('div', 'hist-filter-bar');
+    const defs = [
+      ['all', `全部 ${filtered.length}`],
+      ['text', '文本'],
+      ['image', '图片'],
+      ['link', '链接'],
+      ['pinned', `置顶 ${filtered.filter((e) => pinned.has(String(e.id))).length}`],
+    ];
+    for (const [k, label] of defs) {
+      const chip = el('button', `hist-chip${historyType === k ? ' active' : ''}`, label);
+      chip.type = 'button';
+      chip.addEventListener('click', () => {
+        historyType = k;
+        renderList();
+      });
+      bar.appendChild(chip);
+    }
+    list.appendChild(bar);
+  }
 
   if (!state.snapshot) {
     $('#empty-title').textContent = t('loading.title');
@@ -153,12 +208,12 @@ export function renderList() {
     $('#empty-copy').textContent = emptyCopy();
     return;
   }
-  if (filtered.length === 0) {
+  if (visible.length === 0) {
     $('#empty-title').textContent = t('empty.nomatch.title');
     $('#empty-copy').textContent = t('empty.nomatch.copy');
     return;
   }
-  filtered.forEach((entry) => list.appendChild(renderEntry(entry)));
+  visible.forEach((entry) => list.appendChild(renderEntry(entry, pinned)));
 }
 
 /* ---------- vault: platforms → entries → detail ---------- */
@@ -291,8 +346,10 @@ export function leavePlatform() {
   return true;
 }
 
-function renderEntry(entry) {
+function renderEntry(entry, pinned = getPinnedSet()) {
   const wrap = el('div', 'entry-wrap');
+  const isPinned = state.view === 'history' && pinned.has(String(entry.id));
+  if (isPinned) wrap.classList.add('pinned');
   const btn = el('button', 'entry');
   btn.type = 'button';
   if (entry.image) {
@@ -342,6 +399,15 @@ function renderEntry(entry) {
     more.title = t('action.entryDetail');
     more.addEventListener('click', () => select(entry));
     wrap.appendChild(btn);
+    if (state.view === 'history') {
+      const pinBtn = el('button', `entry-pin${isPinned ? ' active' : ''}`, isPinned ? '已置顶' : '置顶');
+      pinBtn.type = 'button';
+      pinBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        togglePin(entry.id);
+      });
+      wrap.appendChild(pinBtn);
+    }
     if (entry.secret_kind && state.view === 'history') wrap.appendChild(stashButton(entry, 'quiet'));
     wrap.appendChild(more);
     return wrap;

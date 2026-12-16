@@ -133,6 +133,8 @@ fn main() {
                 let mut previous_change = clipboard_change();
                 let mut previous_fingerprint = None;
                 let mut previous_tray_state = None;
+                let mut cached_prefs_stamp: Option<std::time::SystemTime> = None;
+                let mut cached_lang = commands::load_prefs(&handle.state::<DesktopState>()).lang;
                 loop {
                     std::thread::park_timeout(Duration::from_secs(1));
                     let state = handle.state::<DesktopState>();
@@ -141,10 +143,15 @@ fn main() {
                     let stamp = std::fs::metadata(state.data_root.join("history.enc"))
                         .ok()
                         .and_then(|m| m.modified().ok());
+                    let prefs_stamp = std::fs::metadata(state.data_root.join("prefs.json"))
+                        .ok()
+                        .and_then(|m| m.modified().ok());
+                    if prefs_stamp != cached_prefs_stamp {
+                        cached_lang = commands::load_prefs(&state).lang;
+                        cached_prefs_stamp = prefs_stamp;
+                    }
                     let tray_state = match state.session.lock() {
-                        Ok(session) => {
-                            (stamp, session.monitoring, commands::load_prefs(&state).lang)
-                        }
+                        Ok(session) => (stamp, session.monitoring, cached_lang.clone()),
                         Err(_) => continue,
                     };
                     if previous_tray_state.as_ref() != Some(&tray_state) {
@@ -221,22 +228,27 @@ fn main() {
                                 if previous_fingerprint == Some(fp) {
                                     continue;
                                 }
-                                if let Some(png) =
-                                    commands::encode_rgba_png_pub(img.width, img.height, &img.bytes)
-                                {
-                                    previous_fingerprint = Some(fp);
-                                    let source = frontmost_app();
-                                    let (w, h) = (img.width as u32, img.height as u32);
-                                    if state
-                                        .history
-                                        .capture_image(&png, w, h, source.as_deref())
-                                        .is_ok()
-                                    {
-                                        drop(session);
-                                        let _ = handle.emit("history-changed", ());
-                                        let _ = tray::refresh(&handle);
+                                previous_fingerprint = Some(fp);
+                                // Release session lock before CPU-heavy PNG encoding and frontmost_app IPC.
+                                drop(session);
+                                let bg_handle = handle.clone();
+                                let w = img.width;
+                                let h = img.height;
+                                let bytes = img.bytes.into_owned();
+                                std::thread::spawn(move || {
+                                    if let Some(png) = commands::encode_rgba_png_pub(w, h, &bytes) {
+                                        let source = frontmost_app();
+                                        let bg_state = bg_handle.state::<DesktopState>();
+                                        if bg_state
+                                            .history
+                                            .capture_image(&png, w as u32, h as u32, source.as_deref())
+                                            .is_ok()
+                                        {
+                                            let _ = bg_handle.emit("history-changed", ());
+                                            let _ = tray::refresh(&bg_handle);
+                                        }
                                     }
-                                }
+                                });
                             }
                         }
                     }
