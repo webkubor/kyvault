@@ -11,7 +11,7 @@
 
 | 选哪个 | 可以做什么 | 下载 |
 | --- | --- | --- |
-| **Ky 桌面版** | 按平台查密码；剪贴板里复制了密钥会提醒、隐藏并按时清空；私密笔记加密存在本机。 | [Mac 0.6.0 · Apple Silicon（arm64）](https://github.com/webkubor/kyvault/releases/download/desktop-v0.6.0/Ky_0.6.0_aarch64.dmg) |
+| **Ky 桌面版** | 按平台查密码；剪贴板里复制了密钥会提醒、隐藏并按时清空；私密笔记加密存在本机。 | [Mac 0.6.1 · Apple Silicon（arm64）](https://github.com/webkubor/kyvault/releases/download/desktop-v0.6.1/Ky_0.6.1_aarch64.dmg) |
 | **Kyvault 命令行** | 通过别名把 API Key 或 Token 传给子进程，命令里只写别名。 | [CLI 2.8.6 · macOS、Linux、Windows](https://github.com/webkubor/kyvault/releases/tag/v2.8.6) |
 
 [官网](https://webkubor.github.io/kyvault/) · [English](README.en.md)

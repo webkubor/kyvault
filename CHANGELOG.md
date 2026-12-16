@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+## 桌面版 0.6.1（macOS）
+
+> **一句话摘要**：接入 `@webkubor/agent-kit` 新增「本机 Agent 探测与授权」面板，同时大幅降低后台读盘与大图阻塞，并补齐剪贴板类型筛选与置顶。
+> EN: Integrated `@webkubor/agent-kit` with a Local Agent Detection & Grants view, eliminated 1Hz prefs disk reads and blocking image encoding, and added clipboard type filters and pinning.
+
+- 新增「本机 Agent 探测与授权」侧栏视图：自动识别 Claude Code、Codex、Antigravity、Cursor、OpenCode 等本机 Agent（含离线图标），支持一键写入 `kyvault` MCP 配置及按 `secret://` 粒度授权/撤销。
+  - EN: Added Local Agents view powered by `@webkubor/agent-kit` with offline icons, one-click `kyvault` MCP setup, and per-secret grant/revoke controls.
+- 后台性能优化：按 `prefs.json` 修改时间缓存配置，消除每秒读盘；抓图时先释放 `session` 锁并将 RGBA→PNG 压缩移入后台线程，不阻塞托盘与 UI。
+  - EN: Cached `prefs.json` by mtime to remove 1Hz disk reads and moved RGBA→PNG image encoding off the session-locked polling loop.
+- 剪贴板历史新增 `全部 / 文本 / 图片 / 链接 / 置顶` 筛选胶囊与常用条目置顶（Pin）功能。
+  - EN: Added type filter pills and persistent pinning for clipboard history items.
+
 ## 桌面版 0.6.0（macOS）
 
 > **一句话摘要**：新增「AI 账单与 Token 额度」看板，支持本地加密记账、多平台 Token 有效性/余额实时探测与乐观 UI 交互。

@@ -1,11 +1,11 @@
 {
-  "version": "0.6.0",
-  "notes": "新增「AI 账单与 Token 额度」看板，支持多平台密钥有效性/余额实时探测、快捷记账、乐观 UI 即时反馈与失败回滚。",
-  "pub_date": "2026-12-15T06:12:00Z",
+  "version": "0.6.1",
+  "notes": "新增「本机 Agent 探测与授权」面板（基于 @webkubor/agent-kit）、消除每秒 prefs.json 读盘并异步压缩截图，同时新增剪贴板类型筛选与置顶。",
+  "pub_date": "2026-12-16T06:23:00Z",
   "platforms": {
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUOXRnZElteEhSbXpMellVRWs2dlVFM2VUUUJIYmF6R1pIZWR2R2dJVm83b1o2SzdMWjFBcTl2ZmlxeTBBcWh3YnRDcjQvWFFVbUJ0cGVqUGpxN0c0S0xmWTg5ekhyQVFBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MzE1MDM3CWZpbGU6S3kuYXBwLnRhci5negl2ZXJzaW9uOjAuNi4wCm5CcmhRenVrdFpiRVBraG4ra2xWQkpxYjQ1bm55M2ZmMWVZM0ROUExicDhCMWlraFZuN3d1dXppRjVET002Nm5OSm1LTi9sL1hkR0ZDbjVmYVRzRkNnPT0K",
-      "url": "https://github.com/webkubor/kyvault/releases/download/desktop-v0.6.0/Ky.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUOXRnZElteEhSbThOM2pxNlUvYXdSVDZzblQxUHNPUUtnTno4ekcrSmtjd2FpaW9lSVNQa205alQrMk9zK2VOQXZNK3hvcmw1MlZZSVF3UytyV25aZGFRRy9sVGhHUWdBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NDAyMTY4CWZpbGU6S3kuYXBwLnRhci5negl2ZXJzaW9uOjAuNi4xClBVNEVoOVhCL0dtbEdXK1JVS2JaZjJ6RDBNcUhnNGxxY1F1OVZQVGpld1M3aFdPU0JHeHBXQ1dPVHBhajR3ck0vNjAwUVppd3k1Y3VVamtXRVhpSUJ3PT0K",
+      "url": "https://github.com/webkubor/kyvault/releases/download/desktop-v0.6.1/Ky.app.tar.gz"
     }
   }
 }
