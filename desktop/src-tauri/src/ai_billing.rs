@@ -87,7 +87,14 @@ fn mask_secret(val: &str) -> String {
         return "••••••••".into();
     }
     let prefix: String = chars.iter().take(4).collect();
-    let suffix: String = chars.iter().rev().take(4).collect::<Vec<_>>().into_iter().rev().collect();
+    let suffix: String = chars
+        .iter()
+        .rev()
+        .take(4)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+        .collect();
     format!("{prefix}…{suffix}")
 }
 
@@ -101,9 +108,20 @@ fn probe_provider_balance(platform: &str, token: &str) -> serde_json::Value {
             .call()
         {
             if let Ok(v) = resp.into_json::<serde_json::Value>() {
-                if let Some(info) = v.get("balance_infos").and_then(|x| x.as_array()).and_then(|a| a.first()) {
-                    let bal = info.get("total_balance").and_then(|x| x.as_str()).and_then(|s| s.parse::<f64>().ok()).unwrap_or(0.0);
-                    let cur = info.get("currency").and_then(|x| x.as_str()).unwrap_or("CNY");
+                if let Some(info) = v
+                    .get("balance_infos")
+                    .and_then(|x| x.as_array())
+                    .and_then(|a| a.first())
+                {
+                    let bal = info
+                        .get("total_balance")
+                        .and_then(|x| x.as_str())
+                        .and_then(|s| s.parse::<f64>().ok())
+                        .unwrap_or(0.0);
+                    let cur = info
+                        .get("currency")
+                        .and_then(|x| x.as_str())
+                        .unwrap_or("CNY");
                     return json!({ "status": "live", "balance": bal, "currency": cur });
                 }
             }
@@ -134,7 +152,10 @@ fn probe_provider_balance(platform: &str, token: &str) -> serde_json::Value {
             .call()
         {
             if let Ok(v) = resp.into_json::<serde_json::Value>() {
-                if let Some(bal) = v.pointer("/data/available_balance").and_then(|x| x.as_f64()) {
+                if let Some(bal) = v
+                    .pointer("/data/available_balance")
+                    .and_then(|x| x.as_f64())
+                {
                     return json!({ "status": "live", "balance": bal, "currency": "CNY" });
                 }
             }
@@ -148,7 +169,11 @@ fn probe_provider_balance(platform: &str, token: &str) -> serde_json::Value {
             .call()
         {
             if let Ok(v) = resp.into_json::<serde_json::Value>() {
-                if let Some(bal) = v.pointer("/data/totalBalance").and_then(|x| x.as_str()).and_then(|s| s.parse::<f64>().ok()) {
+                if let Some(bal) = v
+                    .pointer("/data/totalBalance")
+                    .and_then(|x| x.as_str())
+                    .and_then(|s| s.parse::<f64>().ok())
+                {
                     return json!({ "status": "live", "balance": bal, "currency": "CNY" });
                 }
             }
@@ -162,7 +187,9 @@ fn probe_provider_balance(platform: &str, token: &str) -> serde_json::Value {
             .call();
         return match resp {
             Ok(_) => json!({ "status": "valid", "checked_at": now_iso() }),
-            Err(ureq::Error::Status(401 | 403, _)) => json!({ "status": "invalid", "checked_at": now_iso() }),
+            Err(ureq::Error::Status(401 | 403, _)) => {
+                json!({ "status": "invalid", "checked_at": now_iso() })
+            }
             Err(_) => json!({ "status": "error", "checked_at": now_iso() }),
         };
     }
@@ -174,7 +201,9 @@ fn probe_provider_balance(platform: &str, token: &str) -> serde_json::Value {
             .call();
         return match resp {
             Ok(_) => json!({ "status": "valid", "checked_at": now_iso() }),
-            Err(ureq::Error::Status(401 | 403, _)) => json!({ "status": "invalid", "checked_at": now_iso() }),
+            Err(ureq::Error::Status(401 | 403, _)) => {
+                json!({ "status": "invalid", "checked_at": now_iso() })
+            }
             Err(_) => json!({ "status": "error", "checked_at": now_iso() }),
         };
     }
@@ -182,7 +211,9 @@ fn probe_provider_balance(platform: &str, token: &str) -> serde_json::Value {
         let url = format!("https://generativelanguage.googleapis.com/v1beta/models?key={token}");
         return match ureq::get(&url).timeout(timeout).call() {
             Ok(_) => json!({ "status": "valid", "checked_at": now_iso() }),
-            Err(ureq::Error::Status(400 | 401 | 403, _)) => json!({ "status": "invalid", "checked_at": now_iso() }),
+            Err(ureq::Error::Status(400 | 401 | 403, _)) => {
+                json!({ "status": "invalid", "checked_at": now_iso() })
+            }
             Err(_) => json!({ "status": "error", "checked_at": now_iso() }),
         };
     }
@@ -204,7 +235,11 @@ pub async fn ai_billing_overview(
         if !is_ai_platform(&s.platform, &s.name) {
             continue;
         }
-        let raw_val = store.get_secret(&s.reference).ok().flatten().unwrap_or_default();
+        let raw_val = store
+            .get_secret(&s.reference)
+            .ok()
+            .flatten()
+            .unwrap_or_default();
         let masked = mask_secret(&raw_val);
         let probe_info = if do_probe && !raw_val.is_empty() {
             let plat = s.platform.clone();
@@ -260,7 +295,8 @@ pub fn ai_bill_add(
     month: String,
     state: State<'_, DesktopState>,
 ) -> std::result::Result<AiBillItem, String> {
-    if provider.trim().is_empty() || title.trim().is_empty() || !amount.is_finite() || amount <= 0.0 {
+    if provider.trim().is_empty() || title.trim().is_empty() || !amount.is_finite() || amount <= 0.0
+    {
         return Err("请输入有效的平台、项目名称与大于 0 的金额".into());
     }
     let mut bills = load_bills(&state);
@@ -271,8 +307,16 @@ pub fn ai_bill_add(
         provider: provider.trim().to_string(),
         title: title.trim().to_string(),
         amount,
-        currency: if currency == "USD" { "USD".into() } else { "CNY".into() },
-        cycle: if cycle == "once" { "once".into() } else { "monthly".into() },
+        currency: if currency == "USD" {
+            "USD".into()
+        } else {
+            "CNY".into()
+        },
+        cycle: if cycle == "once" {
+            "once".into()
+        } else {
+            "monthly".into()
+        },
         month: month.trim().to_string(),
         created_at: now_iso(),
     };
@@ -282,7 +326,10 @@ pub fn ai_bill_add(
 }
 
 #[tauri::command]
-pub fn ai_bill_delete(id: String, state: State<'_, DesktopState>) -> std::result::Result<(), String> {
+pub fn ai_bill_delete(
+    id: String,
+    state: State<'_, DesktopState>,
+) -> std::result::Result<(), String> {
     let mut bills = load_bills(&state);
     bills.retain(|b| b.id != id);
     save_bills(&state, &bills)

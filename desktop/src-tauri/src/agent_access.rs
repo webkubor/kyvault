@@ -131,7 +131,9 @@ fn load_runtimes() -> Result<Vec<RuntimeDef>, String> {
 }
 
 #[tauri::command]
-pub fn agent_access_overview(state: State<'_, DesktopState>) -> Result<AgentAccessOverview, String> {
+pub fn agent_access_overview(
+    state: State<'_, DesktopState>,
+) -> Result<AgentAccessOverview, String> {
     let runtimes = load_runtimes()?;
     let grants = load_grants(&state);
     let available_refs = commands::list_secrets()
