@@ -12,7 +12,14 @@
       "mcpConfig": "~/.claude.json",
       "mcpKey": "mcpServers",
       "mcpFormat": "json",
-      "sessionDir": "~/.claude/projects"
+      "sessionDir": "~/.claude/projects",
+      "style": {
+        "surfaceBg": "#2B1B16",
+        "accentFg": "#F4B393",
+        "glyph": "✺",
+        "borderChar": "┃",
+        "tag": "Anthropic · Warm Terracotta"
+      }
     },
     {
       "id": "codex",
@@ -25,20 +32,34 @@
       "mcpConfig": "~/.codex/config.toml",
       "mcpKey": "mcp_servers",
       "mcpFormat": "toml",
-      "sessionDir": "~/.codex/sessions"
+      "sessionDir": "~/.codex/sessions",
+      "style": {
+        "surfaceBg": "#102721",
+        "accentFg": "#6EE7B7",
+        "glyph": "◈",
+        "borderChar": "▎",
+        "tag": "OpenAI · Emerald Terminal"
+      }
     },
     {
       "id": "antigravity",
       "name": "Antigravity",
       "cli": "agy",
       "color": "#4285F4",
-      "icon": "googlegemini.svg",
+      "icon": "antigravity.svg",
       "configDir": "~/.gemini/antigravity",
       "skillsDir": "~/.gemini/antigravity/skills",
       "mcpConfig": "~/.gemini/antigravity/mcp_config.json",
       "mcpKey": "mcpServers",
       "mcpFormat": "json",
-      "sessionDir": "~/.gemini/antigravity/brain"
+      "sessionDir": "~/.gemini/antigravity/brain",
+      "style": {
+        "surfaceBg": "#121F36",
+        "accentFg": "#93C5FD",
+        "glyph": "✦",
+        "borderChar": "▍",
+        "tag": "DeepMind · Orbital Blue"
+      }
     },
     {
       "id": "cursor",
@@ -50,7 +71,14 @@
       "skillsDir": "~/.cursor/skills",
       "mcpConfig": "~/.cursor/mcp.json",
       "mcpKey": "mcpServers",
-      "mcpFormat": "json"
+      "mcpFormat": "json",
+      "style": {
+        "surfaceBg": "#1E1E24",
+        "accentFg": "#A1A1AA",
+        "glyph": "⌘",
+        "borderChar": "▌",
+        "tag": "Cursor · Monolith Slate"
+      }
     },
     {
       "id": "opencode",
@@ -62,7 +90,14 @@
       "skillsDir": "~/.config/opencode/skills",
       "mcpConfig": "~/.config/opencode/opencode.json",
       "mcpKey": "mcp",
-      "mcpFormat": "json"
+      "mcpFormat": "json",
+      "style": {
+        "surfaceBg": "#13232C",
+        "accentFg": "#BAE6FD",
+        "glyph": "▸",
+        "borderChar": "▎",
+        "tag": "OpenCode · Crisp Cyan TTY"
+      }
     },
     {
       "id": "gemini",
@@ -74,7 +109,14 @@
       "skillsDir": "~/.gemini/config/skills",
       "mcpConfig": "~/.gemini/settings.json",
       "mcpKey": "mcpServers",
-      "mcpFormat": "json"
+      "mcpFormat": "json",
+      "style": {
+        "surfaceBg": "#122138",
+        "accentFg": "#7DD3FC",
+        "glyph": "✧",
+        "borderChar": "┃",
+        "tag": "Google · Prism Sapphire"
+      }
     },
     {
       "id": "dsh",
@@ -86,7 +128,14 @@
       "skillsDir": "~/.dsh/skills",
       "mcpConfig": "~/.dsh/mcp.json",
       "mcpKey": "mcpServers",
-      "mcpFormat": "json"
+      "mcpFormat": "json",
+      "style": {
+        "surfaceBg": "#151C3A",
+        "accentFg": "#A5B4FC",
+        "glyph": "⬡",
+        "borderChar": "▍",
+        "tag": "DeepSeek · Cobalt Hex"
+      }
     },
     {
       "id": "magpie",
@@ -98,7 +147,14 @@
       "skillsDir": "~/.config/magpie/library/skills",
       "mcpConfig": "~/.config/magpie/mcp.json",
       "mcpKey": "mcpServers",
-      "mcpFormat": "json"
+      "mcpFormat": "json",
+      "style": {
+        "surfaceBg": "#211738",
+        "accentFg": "#C4B5FD",
+        "glyph": "◉",
+        "borderChar": "┃",
+        "tag": "Magpie · Violet Library"
+      }
     },
     {
       "id": "hermes",
@@ -111,7 +167,14 @@
       "mcpConfig": "~/.hermes/mcp.json",
       "mcpKey": "mcpServers",
       "mcpFormat": "json",
-      "profiles": true
+      "profiles": true,
+      "style": {
+        "surfaceBg": "#2C200E",
+        "accentFg": "#FCD34D",
+        "glyph": "❖",
+        "borderChar": "▌",
+        "tag": "Hermes · Amber Multi-Profile"
+      }
     }
   ]
 }
