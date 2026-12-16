@@ -241,7 +241,12 @@ fn main() {
                                         let bg_state = bg_handle.state::<DesktopState>();
                                         if bg_state
                                             .history
-                                            .capture_image(&png, w as u32, h as u32, source.as_deref())
+                                            .capture_image(
+                                                &png,
+                                                w as u32,
+                                                h as u32,
+                                                source.as_deref(),
+                                            )
                                             .is_ok()
                                         {
                                             let _ = bg_handle.emit("history-changed", ());
