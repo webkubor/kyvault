@@ -365,6 +365,14 @@ mod tests {
     use super::*;
 
     #[test]
+    fn bundled_registry_loads_for_overview() {
+        let runtimes = load_runtimes().unwrap();
+        assert!(!runtimes.is_empty());
+        let ids: BTreeSet<_> = runtimes.iter().map(|rt| &rt.id).collect();
+        assert_eq!(ids.len(), runtimes.len());
+    }
+
+    #[test]
     fn toml_upsert_preserves_other_sections_and_replaces_existing_kyvault() {
         let initial = "model = \"o3\"\n\n[mcp_servers.other]\ncommand = \"other\"\n\n[mcp_servers.kyvault]\ncommand = \"old\"\n\n[mcp_servers.kyvault.env]\nFOO = \"1\"\n";
         let updated = upsert_toml_kyvault(initial, "mcp_servers");

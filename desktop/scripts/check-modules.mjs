@@ -55,3 +55,22 @@ if (missing.length) {
   throw new Error(`No stylesheet defines these design tokens: ${missing.join(", ")}`);
 }
 console.log(`${sheets.length} stylesheets only use defined design tokens`);
+
+// Mocked UI tests bypass Tauri's window permissions.
+const source = (path) => readFile(join(ui, "..", path), "utf8");
+const [agents, build, handler, mainWindow, lookupWindow] = await Promise.all([
+  "ui/agents.js", "src-tauri/build.rs", "src-tauri/src/main.rs",
+  "src-tauri/capabilities/default.json", "src-tauri/capabilities/lookup.json"
+].map(source));
+const main = JSON.parse(mainWindow);
+const lookup = JSON.parse(lookupWindow);
+const commands = [...agents.matchAll(/invoke\(\s*['"](agent_access_\w+)['"]/g)].map(m => m[1]);
+if (!commands.includes("agent_access_overview")) throw new Error("Agent overview not found");
+for (const name of new Set(commands)) {
+  const permission = "allow-" + name.replaceAll("_", "-");
+  if (!build.includes('"' + name + '"') || !handler.includes("agent_access::" + name)
+      || main.windows.join() !== "main" || !main.permissions.includes(permission)
+      || lookup.permissions.includes(permission)) {
+    throw new Error("Check main-window permission for " + name);
+  }
+}
