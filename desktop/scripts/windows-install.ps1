@@ -3,8 +3,8 @@ $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_OS -ne 'Windows') { throw 'Use an isolated hosted runner' }
 $env:KYVAULT_NO_TELEMETRY = '1'
 $dir = Join-Path $env:RUNNER_TEMP 'KyTest'
-$installer = Start-Process (Resolve-Path $Installer).Path -ArgumentList "/S /D=$dir" -Wait -PassThru
-if ($installer.ExitCode -ne 0) { throw "Install failed $($installer.ExitCode)" }
+$setupProcess = Start-Process (Resolve-Path $Installer).Path -ArgumentList "/S /D=$dir" -Wait -PassThru
+if ($setupProcess.ExitCode -ne 0) { throw "Install failed $($setupProcess.ExitCode)" }
 Get-ChildItem $dir
 $exe = Get-ChildItem $dir -Filter *.exe | Where-Object Name -notmatch 'uninstall' | Select-Object -First 1
 if (!$exe) { throw 'Missing installed executable' }
