@@ -6,6 +6,10 @@
     "darwin-aarch64": {
       "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUOXRnZElteEhSbXhMblR6Z3p2TmJrK095cVNjdk9BUUEzRGNyL1RPaXRudjF5SjVIcFROUytzaEM5b3hrRjRRMG91cVVJd1VZbG12d21DQy9Ed2VjdWNUdS9LZ3I1WVFnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTI0NTE1CWZpbGU6S3kuYXBwLnRhci5negl2ZXJzaW9uOjAuOC4zCm1ETlZEVmhLSDZCeDV4dW1lV0lsb1oycUZXbGN1cWpZRHdYT0NqQWJ2alRsSWpOMnhTYmorVENwa0xPdDJ5YW1YK1IrZjFtTzR6UnZHdGtJNXNUMUFnPT0K",
       "url": "https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky.app.tar.gz"
+    },
+    "windows-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUOXRnZElteEhSbTV4Qi9XSHFPekJCV2MvNlpVTUhsN3A5ZEx1MDdPZ0ZsbVNlSm5ZWmgxMTRrSzdmS2tUME03QVQ3Y29XQW5aRTZyS0s3cjZiamxudHYrcGhVeXN2andzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTI3NjExCWZpbGU6S3lfMC44LjNfd2luZG93c194NjRfcHJldmlldy5leGUJdmVyc2lvbjowLjguMwpxNVIzZ2E2MjdoaVpMclFyQkw1c0NtMTIwUTJraVVySGhTUThxdmlPVjZmL3JpN3dDWE1VVEh6Vk4wYnpKZ2NVc0daTGtyNjg2WWgrbnU1TWVWTG9EZz09Cg==",
+      "url": "https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_windows_x64_preview.exe"
     }
   }
 }

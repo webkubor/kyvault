@@ -11,10 +11,12 @@ The Mac demo uses sample data. Select GitHub in the vault to find a credential, 
 | Platform | Version | Download |
 | --- | --- | --- |
 | macOS · Apple Silicon | Ky desktop 0.8.3 | [Download DMG](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_aarch64.dmg) |
-| Windows x64 | Ky desktop 0.8.3 · unsigned preview | [Download EXE](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_windows_x64_preview.exe) · [SHA-256](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_windows_x64_preview.exe.sha256) |
+| Windows x64 | Ky desktop 0.8.3 · preview without Windows publisher certificate | [Download EXE](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_windows_x64_preview.exe) · [SHA-256](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_windows_x64_preview.exe.sha256) |
 | macOS / Windows / Linux | Kyvault command line 2.8.6 | [CLI packages](https://github.com/webkubor/kyvault/releases/tag/v2.8.6) |
 
 The Windows preview passed [installation, window responsiveness and uninstall checks](https://github.com/webkubor/kyvault/actions/runs/50105781637) on a GitHub-hosted Windows runner. Mac system permissions and screenshot protection are platform-specific.
+
+Both desktop apps check for updates automatically. After confirmation, Ky verifies the update signature before installing and restarting. Windows may show “Unknown publisher” on first install.
 
 <p align="center">
   <a href="https://github.com/webkubor/kyvault/actions/workflows/test.yml"><img src="https://github.com/webkubor/kyvault/actions/workflows/test.yml/badge.svg?branch=main" alt="CLI tests"></a>

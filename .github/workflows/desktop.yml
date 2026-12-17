@@ -58,13 +58,18 @@ jobs:
           ! codesign --display --entitlements - "$BUNDLE_DIR/macos/Ky.app" 2>/dev/null | grep -q audio-input
         fi
 
-  windows-preview:
+  windows-bundle:
     uses: webkubor/app-ci/.github/workflows/tauri-bundle.yml@v1
     with:
       desktop-dir: desktop
       package-manager: npm
       platforms: windows-x64
       check-command: npm run check
+      post-build: |
+        set -euo pipefail
+        files=("$BUNDLE_DIR"/nsis/*.exe)
+        test "${#files[@]}" -eq 1
+        pwsh -NoProfile -File scripts/windows-install.ps1 -Installer "${files[0]}"
       upload-artifacts: ${{ github.event_name == 'push' }}
       rust-cache-workspaces: |
         rust

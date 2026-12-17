@@ -11,10 +11,12 @@
 | 平台 | 版本 | 下载 |
 | --- | --- | --- |
 | macOS · Apple Silicon | Ky 桌面版 0.8.3 | [下载 DMG](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_aarch64.dmg) |
-| Windows x64 | Ky 桌面测试版 0.8.3 · 未签名 | [下载 EXE](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_windows_x64_preview.exe) · [校验值](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_windows_x64_preview.exe.sha256) |
+| Windows x64 | Ky 桌面测试版 0.8.3 · 无 Windows 发布者证书 | [下载 EXE](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_windows_x64_preview.exe) · [校验值](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_windows_x64_preview.exe.sha256) |
 | macOS / Windows / Linux | Kyvault 命令行版 2.8.6 | [下载命令行工具](https://github.com/webkubor/kyvault/releases/tag/v2.8.6) |
 
 已在 GitHub 托管的 Windows 环境验证[安装、主窗口响应和卸载](https://github.com/webkubor/kyvault/actions/runs/50105781637)。Mac 系统权限管理和截图保护仅适用于 Mac。
+
+Mac 和 Windows 桌面版会自动检查更新。确认安装后，Ky 会验证更新包签名，再安装并重启。Windows 首次安装可能显示“未知发布者”。
 
 <p align="center">
   <a href="https://github.com/webkubor/kyvault/actions/workflows/test.yml"><img src="https://github.com/webkubor/kyvault/actions/workflows/test.yml/badge.svg?branch=main" alt="CLI tests"></a>
