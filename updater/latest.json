@@ -1,11 +1,11 @@
 {
-  "version": "0.6.1",
-  "notes": "新增「本机 Agent 探测与授权」面板（基于 @webkubor/agent-kit）、消除每秒 prefs.json 读盘并异步压缩截图，同时新增剪贴板类型筛选与置顶。",
-  "pub_date": "2026-12-16T06:23:00Z",
+  "version": "0.7.0",
+  "notes": "支持从 Chrome 和 Apple「密码」导入网站账号密码。可按域名、账号和来源组合搜索。在「隐私与授权」查看 Mac 启动项和 Ky 授权，打开系统设置管理其他应用。导入后请删除明文 CSV。",
+  "pub_date": "2026-12-17T09:46:41Z",
   "platforms": {
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUOXRnZElteEhSbThOM2pxNlUvYXdSVDZzblQxUHNPUUtnTno4ekcrSmtjd2FpaW9lSVNQa205alQrMk9zK2VOQXZNK3hvcmw1MlZZSVF3UytyV25aZGFRRy9sVGhHUWdBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NDAyMTY4CWZpbGU6S3kuYXBwLnRhci5negl2ZXJzaW9uOjAuNi4xClBVNEVoOVhCL0dtbEdXK1JVS2JaZjJ6RDBNcUhnNGxxY1F1OVZQVGpld1M3aFdPU0JHeHBXQ1dPVHBhajR3ck0vNjAwUVppd3k1Y3VVamtXRVhpSUJ3PT0K",
-      "url": "https://github.com/webkubor/kyvault/releases/download/desktop-v0.6.1/Ky.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUOXRnZElteEhSbS8rdCtQcEZYdVpYeG5BZGdEb2lCUjl3bzMrNS9RbWRQaDNwVUM4NUNlZDl2ck5acnRZK05aMUlsc1lqd2UvSGVaaEx1bXZ0TDZvN0hHQXpLOFRFWVFVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTAwNTgxCWZpbGU6S3kuYXBwLnRhci5negl2ZXJzaW9uOjAuNy4wClljOUYwd1hlTW9YMXN4Y3lVN0ZGYjIzVlNudFpITFJmK21mYktIUVJqZmZlOFA1YjVLM2NJdXp6TzlZK0wyKzVwSDhmK3BVRkNIZGdncmQ4WGg0ckRnPT0K",
+      "url": "https://github.com/webkubor/kyvault/releases/download/desktop-v0.7.0/Ky.app.tar.gz"
     }
   }
 }
