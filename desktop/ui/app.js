@@ -568,6 +568,12 @@ function paintUpdate() {
   if (availableVersion) $('#about').setAttribute('aria-describedby', 'update-dot');
   else $('#about').removeAttribute('aria-describedby');
   $('#update-detail').hidden = !availableVersion;
+  $('#release-title').hidden = Boolean(availableVersion);
+  $('.current-notes').hidden = Boolean(availableVersion);
+  $('#update-available-text').hidden = !availableVersion;
+  $('#check-update').hidden = Boolean(availableVersion);
+  $('#update-later').hidden = !availableVersion || installing;
+  $('#do-update').hidden = !availableVersion || installing;
   $('#update-available-text').textContent = availableVersion
     ? t('about.newAvailable', {version:availableVersion}) : '';
   $('#update-notes').textContent = releaseText(availableUpdate?.notes) || t('about.noDetail');
@@ -578,7 +584,8 @@ function paintUpdate() {
   $('#check-update').disabled = installing || checking || confirmingInstall;
   $('#about-dialog .close').disabled = installing;
   $('#do-update').disabled = installing || checking || confirmingInstall;
-  $('#update-status').textContent = checkMessage ? t(checkMessage) : '';
+  const percent = !meter.hidden && progress !== null ? ' ' + progress + '%' : '';
+  $('#update-status').textContent = checkMessage ? t(checkMessage) + percent : '';
 }
 
 function releaseText(body) {
@@ -594,9 +601,8 @@ $('#release-history-link').onclick = async event => {
 };
 $('#about-dialog').addEventListener('cancel', event => { if (installing) event.preventDefault(); });
 $('#update-notice').onclick = $('#about').onclick = () => {
-  $('#about-dialog').showModal();
   paintUpdate();
-  if (availableUpdate) $('#update-available-text').focus();
+  $('#about-dialog').showModal();
 };
 
 async function checkUpdate(manual) {
@@ -611,14 +617,15 @@ async function checkUpdate(manual) {
     const result = await invoke('check_update');
     if (result !== null && !result?.version) throw new Error('invalid_update');
     availableUpdate = result;
-    checkMessage = result ? 'about.hasUpdate' : (manual ? 'about.upToDate' : '');
+    checkMessage = result ? '' : (manual ? 'about.upToDate' : '');
   } catch {
-    if (manual) checkMessage = 'about.checkFailed';
+    if (manual || $('#about-dialog').open) checkMessage = 'about.checkFailed';
   } finally {
     checking = false;
     paintUpdate();
   }
 }
+$('#update-later').onclick = () => $('#about-dialog').close();
 $('#check-update').onclick = () => checkUpdate(true);
 $('#do-update').addEventListener('click', async () => {
   if (checking || confirmingInstall || installing || !availableUpdate) return;

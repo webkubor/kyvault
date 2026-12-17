@@ -214,25 +214,30 @@
   <dialog id="confirm" aria-labelledby="confirm-title"><h2 id="confirm-title"></h2><p id="confirm-copy"></p><div class="dialog-actions"><button id="confirm-cancel" autofocus data-i18n="action.cancel"></button><button id="confirm-action" class="primary"></button></div></dialog>
 
   <dialog id="about-dialog" class="about-dialog" aria-labelledby="about-title">
-    <div class="dialog-heading"><h2 id="about-title" data-i18n="about.title"></h2><button type="button" class="quiet close" data-i18n-aria="dialog.close" aria-label="">×</button></div>
-    <div id="update-detail" class="update-detail" hidden>
-      <strong id="update-available-text" tabindex="-1"></strong>
-      <p id="update-notes" class="release-description"></p>
-      <button id="do-update" class="primary" data-i18n="about.restart"></button>
+    <header class="release-head">
+      <img src="logo.png" alt="" width="48" height="48">
+      <div>
+        <h2 id="about-title"><span id="update-available-text" hidden></span><span id="release-title" data-i18n="about.title"></span></h2>
+        <div class="about-current"><span data-i18n="about.current"></span> <strong id="about-version">v0.8.1</strong></div>
+      </div>
+      <button type="button" class="quiet close" data-i18n-aria="dialog.close">×</button>
+    </header>
+    <div class="release-body">
+      <div id="update-detail" hidden>
+        <p id="update-notes" class="release-description"></p>
+      </div>
+      <p class="current-notes" data-i18n="about.coverScope"></p>
     </div>
-    <progress id="update-progress" hidden max="100" data-i18n-aria="about.downloading"></progress>
-    <div class="about-current">
-      <span data-i18n="about.current"></span>
-      <strong id="about-version">v0.8.0</strong>
+    <div class="release-feedback">
+      <span id="update-status" role="status"></span>
+      <progress id="update-progress" hidden max="100" data-i18n-aria="about.downloading"></progress>
     </div>
-    <ul class="current-notes">
-      <li data-i18n="about.coverScope"></li>
-    </ul>
-    <div class="about-actions">
+    <footer class="about-actions">
+      <a id="release-history-link" class="release-link" href="https://github.com/webkubor/kyvault/releases" target="_blank" rel="noopener noreferrer" data-i18n="about.history"></a>
       <button id="check-update" class="primary" data-i18n="about.check"></button>
-      <span id="update-status" class="hint" role="status"></span>
-    </div>
-    <a id="release-history-link" class="release-link" href="https://github.com/webkubor/kyvault/releases" target="_blank" rel="noopener noreferrer" data-i18n="about.history"></a>
+      <button id="update-later" data-i18n="about.later" hidden></button>
+      <button id="do-update" class="primary" data-i18n="about.restart" hidden></button>
+    </footer>
   </dialog>
 
   <dialog id="product-feedback-dialog" aria-labelledby="product-feedback-title">
