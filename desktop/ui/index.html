@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="ai-billing.css">
   <link rel="stylesheet" href="agents.css">
   <link rel="stylesheet" href="privacy.css">
+  <link rel="stylesheet" href="app-access.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -85,10 +86,16 @@
     <section id="home" hidden></section>
     <section id="ai-billing" hidden></section>
     <section id="privacy" hidden>
+      <div id="privacy-modes" role="group" data-i18n-aria="nav.privacy">
+        <button data-mode="apps" aria-pressed="true" data-i18n="privacy.byApp"></button>
+        <button data-mode="controls" aria-pressed="false" data-i18n="privacy.controls"></button>
+        <button data-mode="startup" aria-pressed="false" data-i18n="privacy.startup"></button>
+      </div>
       <div class="privacy-tools">
         <input id="privacy-search" class="ky-control" type="search" autocomplete="off" data-i18n-placeholder="privacy.search" data-i18n-aria="privacy.search">
         <button id="privacy-refresh" data-i18n="privacy.refresh"></button>
       </div>
+      <div id="privacy-notice" role="status" hidden></div>
       <div id="privacy-results"></div>
     </section>
     <section id="agents" hidden></section>
@@ -216,7 +223,7 @@
     <progress id="update-progress" hidden max="100" data-i18n-aria="about.downloading"></progress>
     <div class="about-current">
       <span data-i18n="about.current"></span>
-      <strong id="about-version">v0.7.0</strong>
+      <strong id="about-version">v0.8.0</strong>
     </div>
     <ul class="current-notes">
       <li data-i18n="about.coverScope"></li>

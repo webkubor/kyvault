@@ -3,6 +3,7 @@
 mod account;
 mod agent_access;
 mod ai_billing;
+mod app_access;
 mod commands;
 mod feedback;
 mod lookup;
@@ -10,6 +11,7 @@ mod password_import;
 mod privacy;
 mod recent;
 mod repo_create;
+mod reset_permission;
 mod tray;
 mod workspace;
 
@@ -292,6 +294,8 @@ fn main() {
             commands::touch_activity,
             commands::snapshot,
             password_import::import_passwords,
+            app_access::app_permissions,
+            reset_permission::reset_app_permission,
             privacy::privacy_snapshot,
             privacy::open_privacy_settings,
             commands::capture_clipboard,

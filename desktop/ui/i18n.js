@@ -5,6 +5,11 @@
 export const DEFAULT_LANG = 'zh-CN';
 
 const zh = {
+  'privacy.byApp': '按应用',
+  'privacy.controls': '系统权限与密码',
+  'privacy.appSearch': '搜索应用或权限，如 Chrome、录音',
+  'privacy.resetDone': '已重置。应用下次使用时可能会再次请求授权。',
+  'privacy.resetFailed': '系统未确认重置，请在系统设置中核对。',
   'nav.privacy': "隐私与授权",
   'import.title': "导入密码",
   'import.scope': "从导出的 CSV 文件复制网站账号和密码。之后两边的修改不会同步。",
@@ -306,7 +311,7 @@ const zh = {
   'about.restart': '安装并重启',
   'about.restartHint': '完成后 Ky 将自动重启。',
   'about.title': '更新日志',
-  'about.coverScope': '从 Chrome 或 Apple「密码」导入网站密码，按网址、账号和来源搜索。在 Mac 上查看启动项并打开权限设置。',
+  'about.coverScope': '按应用查看 Mac 授权记录，按权限搜索，确认后可单独重置。',
   'about.sync': '开启系统「减少动态效果」后，首页保持静态。',
   'about.current': '当前版本',
   'about.check': '检查更新',
@@ -332,6 +337,11 @@ const zh = {
 };
 
 const en = {
+  'privacy.byApp': 'By app',
+  'privacy.controls': 'Settings & passwords',
+  'privacy.appSearch': 'Search apps or permissions',
+  'privacy.resetDone': 'Reset. The app may request access again next time.',
+  'privacy.resetFailed': 'Reset not confirmed. Check System Settings.',
   'nav.privacy': "Privacy & Access",
   'import.title': "Import passwords",
   'import.scope': "Copy website logins from an exported CSV file. Later changes will not sync.",
@@ -633,7 +643,7 @@ const en = {
   'about.restart': 'Install and restart',
   'about.restartHint': 'Ky will restart when installation finishes.',
   'about.title': 'Release notes',
-  'about.coverScope': 'Import Chrome and Apple passwords, search by site, account and source, and review Mac startup items and permission settings.',
+  'about.coverScope': 'Review Mac permissions by app, search by permission and confirm individual resets.',
   'about.sync': 'Home respects your system’s Reduce Motion preference.',
   'about.current': 'Current version',
   'about.check': 'Check for updates',

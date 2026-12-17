@@ -1,0 +1,41 @@
+.ky-access-info, .ky-access-title small, .ky-access-count {
+  color: var(--muted);
+  line-height: 1.5;
+  font-size: var(--t-sm);
+}
+.ky-access-info { margin: var(--s2) 0; }
+.ky-access-app { border-bottom: 1px solid var(--hairline); }
+.ky-access-app summary {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3) var(--s2);
+  cursor: pointer;
+  border-radius: var(--radius);
+  list-style: none;
+}
+.ky-access-app summary::-webkit-details-marker { display: none; }
+.ky-access-app summary::before {
+  content: '';
+  width: var(--s2);
+  height: var(--s2);
+  border-right: 1px solid var(--muted);
+  border-bottom: 1px solid var(--muted);
+  transform: rotate(-45deg);
+  flex-shrink: 0;
+}
+.ky-access-app[open] summary::before { transform: rotate(45deg); }
+.ky-access-app summary:hover, .ky-access-app[open] summary { background: var(--raised); }
+.ky-access-title { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ky-access-title strong { font-weight: 600; }
+.ky-access-count { max-width: 50%; text-align: right; }
+.ky-access-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-left: var(--s6);
+  padding: var(--s2);
+}
+.ky-access-row + .ky-access-row { border-top: 1px solid var(--hairline); }
+.ky-access-row button, .ky-access-status { font-size: var(--t-sm); }
+.ky-access-status { font-weight: 550; }

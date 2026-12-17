@@ -2479,7 +2479,7 @@ dependencies = [
 
 [[package]]
 name = "ky-desktop"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "anyhow",
  "arboard",
@@ -2490,6 +2490,7 @@ dependencies = [
  "image",
  "kyvault",
  "objc2-app-kit",
+ "objc2-foundation",
  "rfd",
  "serde",
  "serde_json",

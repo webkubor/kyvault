@@ -12,3 +12,8 @@
 .privacy-line button, .privacy-line .badge { flex-shrink: 0; }
 .privacy-info, .import-warning, #import-summary:not(:empty) { margin-top: var(--s4); }
 #password-import p { line-height: 1.6; }
+#privacy-modes { display: flex; align-self: flex-start; gap: var(--s1); margin: 0 var(--s6) var(--s3); background: var(--raised); border-radius: var(--radius); padding: var(--s1); }
+#privacy-modes button { background: transparent; border-color: transparent; color: var(--muted); font-size: var(--t-sm); }
+#privacy-modes button[aria-pressed=true] { background: var(--surface); color: var(--text); border-color: var(--hairline); font-weight: 600; }
+#privacy-modes button:hover { color: var(--text); }
+#privacy-notice { padding: 0 var(--s6) var(--s2); font-size: var(--t-sm); }
