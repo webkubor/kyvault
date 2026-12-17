@@ -1,11 +1,11 @@
 {
-  "version": "0.8.0",
-  "notes": "在「隐私与授权」按应用查看 Mac 权限，搜索“录音 已允许”，确认后可重置部分权限。查看完整记录可能需要完全磁盘访问权限。",
-  "pub_date": "2026-12-17T10:26:51Z",
+  "version": "0.8.3",
+  "notes": "修复「本机 Agent」打开时报错的问题。更新窗口只显示本次变化。需要截图报错时，请先隐藏敏感内容，按 ⇧⌘S 确认后可截图，60 秒后自动恢复保护。",
+  "pub_date": "2026-12-17T16:25:47Z",
   "platforms": {
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUOXRnZElteEhSbTluVXUwd000K0JOb3lqajB2LzY4ZG01NVN4bGU1Uzc3RTlyOWI3dEp3V3ZocnlSSFdEUHpCUGtYcHNqbkQ2UmZaTmdQRnBXR25NY1JZKy9BUGN4NEF3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTAzMTEzCWZpbGU6S3kuYXBwLnRhci5negl2ZXJzaW9uOjAuOC4wCmM4TU56bVlTMzczUU5pYnpyeUoycUprVkEwMjBhUzJQQXdXRFhJaHA3ZzQrZTFuRW9KVXI5RSt4aHpGdlRWemR1SXdkL3RqUDI5OFpZUjgzMFU3MUF3PT0K",
-      "url": "https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.0/Ky.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUOXRnZElteEhSbXhMblR6Z3p2TmJrK095cVNjdk9BUUEzRGNyL1RPaXRudjF5SjVIcFROUytzaEM5b3hrRjRRMG91cVVJd1VZbG12d21DQy9Ed2VjdWNUdS9LZ3I1WVFnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTI0NTE1CWZpbGU6S3kuYXBwLnRhci5negl2ZXJzaW9uOjAuOC4zCm1ETlZEVmhLSDZCeDV4dW1lV0lsb1oycUZXbGN1cWpZRHdYT0NqQWJ2alRsSWpOMnhTYmorVENwa0xPdDJ5YW1YK1IrZjFtTzR6UnZHdGtJNXNUMUFnPT0K",
+      "url": "https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky.app.tar.gz"
     }
   }
 }
