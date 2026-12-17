@@ -48,7 +48,7 @@ jobs:
     with:
       desktop-dir: desktop
       package-manager: npm
-      platforms: macos-arm64,windows-x64
+      platforms: macos-arm64
       rust-cache-workspaces: |
         rust
         desktop/src-tauri
@@ -57,3 +57,15 @@ jobs:
         if [ "$BUNDLES" = app ]; then
           ! codesign --display --entitlements - "$BUNDLE_DIR/macos/Ky.app" 2>/dev/null | grep -q audio-input
         fi
+
+  windows-preview:
+    uses: webkubor/app-ci/.github/workflows/tauri-bundle.yml@v1
+    with:
+      desktop-dir: desktop
+      package-manager: npm
+      platforms: windows-x64
+      check-command: npm run check
+      upload-artifacts: ${{ github.event_name == 'push' }}
+      rust-cache-workspaces: |
+        rust
+        desktop/src-tauri
