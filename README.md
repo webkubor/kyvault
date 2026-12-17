@@ -14,7 +14,7 @@
 | Windows x64 | Ky 桌面测试版 0.8.3 · 未签名 | [下载 EXE](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_windows_x64_preview.exe) · [校验值](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_windows_x64_preview.exe.sha256) |
 | macOS / Windows / Linux | Kyvault 命令行版 2.8.6 | [下载命令行工具](https://github.com/webkubor/kyvault/releases/tag/v2.8.6) |
 
-Windows 测试版已通过自动化检查，尚未在 Windows 真机上手动验收。Mac 系统权限管理和截图保护仅适用于 Mac。
+已在 GitHub 托管的 Windows 环境验证[安装、主窗口响应和卸载](https://github.com/webkubor/kyvault/actions/runs/50105781637)。Mac 系统权限管理和截图保护仅适用于 Mac。
 
 <p align="center">
   <a href="https://github.com/webkubor/kyvault/actions/workflows/test.yml"><img src="https://github.com/webkubor/kyvault/actions/workflows/test.yml/badge.svg?branch=main" alt="CLI tests"></a>

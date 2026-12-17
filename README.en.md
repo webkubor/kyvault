@@ -14,7 +14,7 @@ The Mac demo uses sample data. Select GitHub in the vault to find a credential, 
 | Windows x64 | Ky desktop 0.8.3 · unsigned preview | [Download EXE](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_windows_x64_preview.exe) · [SHA-256](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_windows_x64_preview.exe.sha256) |
 | macOS / Windows / Linux | Kyvault command line 2.8.6 | [CLI packages](https://github.com/webkubor/kyvault/releases/tag/v2.8.6) |
 
-The Windows preview passed automated checks. Manual installation on Windows is pending. Mac system permissions and screenshot protection are platform-specific.
+The Windows preview passed [installation, window responsiveness and uninstall checks](https://github.com/webkubor/kyvault/actions/runs/50105781637) on a GitHub-hosted Windows runner. Mac system permissions and screenshot protection are platform-specific.
 
 <p align="center">
   <a href="https://github.com/webkubor/kyvault/actions/workflows/test.yml"><img src="https://github.com/webkubor/kyvault/actions/workflows/test.yml/badge.svg?branch=main" alt="CLI tests"></a>
