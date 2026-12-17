@@ -402,7 +402,7 @@ dialog textarea { resize: vertical; max-height: 30vh; font-family: var(--mono); 
 }
 
 /* About / update dialog */
-#update-notice { flex: none; margin: var(--s2) var(--s3); padding: var(--s2) var(--s3); color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent); }
+#capture-stop, #update-notice { flex: none; margin: var(--s2) var(--s3); padding: var(--s2) var(--s3); color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent); }
 dialog.about-dialog { padding: 0; background: var(--raised); }
 .release-head {
   display: flex; align-items: center; gap: var(--s3);

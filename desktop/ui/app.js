@@ -548,6 +548,35 @@ window.addEventListener('ky-stash-secret', async (event) => {
   $(candidate.platform ? '#secret-value' : '#secret-platform').focus();
 });
 
+let captureOpen = false;
+let captureBusy = false;
+function showCapture(enabled) {
+  captureOpen = enabled;
+  $('#capture-stop').hidden = !enabled;
+  $('#capture-toggle').textContent = t(enabled ? 'capture.end' : 'capture.start');
+}
+async function toggleCapture() {
+  if (captureBusy || $('#confirm').open || (installing && !captureOpen)) return;
+  captureBusy = true;
+  try {
+    if (!captureOpen && !await confirm('capture.title', 'capture.warning', 'capture.start')) return;
+    const enabled = !captureOpen;
+    await invoke('set_capture_window', {enabled});
+    showCapture(enabled);
+  } catch {
+    if ($('#about-dialog').open) $('#update-status').textContent = t('capture.failed');
+    else setError('capture.failed');
+  } finally { captureBusy = false; }
+}
+$('#capture-toggle').onclick = $('#capture-stop').onclick = toggleCapture;
+if (desktop) listen('capture-ended', () => showCapture(false));
+document.addEventListener('keydown', e => {
+  if (e.metaKey && e.shiftKey && !e.altKey && !e.ctrlKey && e.code === 'KeyS' && !isComposing(e)) {
+    e.preventDefault();
+    if (!e.repeat) toggleCapture();
+  }
+});
+
 // ---- 版本与更新日志（关于对话框）----
 let availableUpdate = null;
 const resumeCheckIntervalMs = 15 * 60 * 1000;
@@ -711,6 +740,7 @@ $('#language').addEventListener('change', (e) => {
 
 onLanguageChanged(() => {
   relocalizeDynamic();
+  showCapture(captureOpen);
   if (state.view === 'privacy') showPrivacy();
   paintUpdate();
   if ($('#credential').open) updateCredentialHint();

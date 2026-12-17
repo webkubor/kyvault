@@ -23,6 +23,17 @@
 ![按 ⌘K 打开的命令面板](docs/assets/desktop/0.3.10/command-palette.png)
 
 <details>
+<summary>查看更新窗口和截图保护（演示数据）</summary>
+
+在 Ky 按 ⇧⌘S，确认后 60 秒内可用系统截图。期间录屏和屏幕共享也能看到主窗口，请先隐藏敏感信息。再按一次可恢复保护。
+
+[![查看更新窗口和截图保护（演示数据）](docs/assets/desktop/0.8.2/zh-CN.png)](docs/assets/desktop/0.8.2/zh-CN.png)
+
+[![⇧⌘S](docs/assets/desktop/0.8.2/capture-zh-CN.png)](docs/assets/desktop/0.8.2/capture-zh-CN.png)
+
+</details>
+
+<details>
 <summary>查看 0.3.6 应用内更新演示</summary>
 
 [![Ky 0.3.6 显示测试更新的版本号和说明](docs/assets/desktop/0.3.6/update-preview-zh.png)](docs/assets/desktop/0.3.6/update-preview-zh.mp4)

@@ -272,6 +272,9 @@ fn main() {
         .on_window_event(|window, event| match event {
             tauri::WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
+                if window.label() == "main" {
+                    commands::end_capture(window);
+                }
                 let _ = window.hide();
             }
             // Spotlight behaviour: the lookup panel goes away when it loses focus.
@@ -320,6 +323,7 @@ fn main() {
             commands::unlock_app,
             commands::clear_history,
             commands::set_ui_language,
+            commands::set_capture_window,
             commands::check_update,
             commands::install_update,
             commands::get_entry_image,

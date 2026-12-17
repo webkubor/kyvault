@@ -42,6 +42,7 @@ fn main() {
             "fulfill_request",
             "discard_request",
             "save_secret_with_meta",
+            "set_capture_window",
             "check_update",
             "install_update",
             "get_entry_image",

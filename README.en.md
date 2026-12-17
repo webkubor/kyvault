@@ -23,6 +23,17 @@ Press ⌘K to open the command palette and jump to a page, action, or theme by n
 ![Command palette opened with ⌘K](docs/assets/desktop/0.3.10/command-palette.png)
 
 <details>
+<summary>Preview the update window and capture controls (demo data)</summary>
+
+Press ⇧⌘S in Ky and confirm to allow capture for 60 seconds. Recordings and screen sharing can also show the main window. Hide sensitive content first. Press the shortcut again to restore protection.
+
+[![Preview the update window and capture controls (demo data)](docs/assets/desktop/0.8.2/en.png)](docs/assets/desktop/0.8.2/en.png)
+
+[![⇧⌘S](docs/assets/desktop/0.8.2/capture-en.png)](docs/assets/desktop/0.8.2/capture-en.png)
+
+</details>
+
+<details>
 <summary>Watch the in-app update demo (0.3.6)</summary>
 
 [![Ky 0.3.6 showing release notes for a test update](docs/assets/desktop/0.3.6/update-preview-en.png)](docs/assets/desktop/0.3.6/update-preview-en.mp4)

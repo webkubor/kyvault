@@ -30,6 +30,7 @@
     "allow-restore-entry",
     "allow-copy-entry",
     "allow-get-entry-image",
+    "allow-set-capture-window",
     "allow-check-update",
     "allow-install-update",
     "allow-copy-reference",

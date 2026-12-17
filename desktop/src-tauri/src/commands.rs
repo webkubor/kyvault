@@ -237,6 +237,43 @@ pub struct UpdatePreview {
     notes: Option<String>,
 }
 
+// A timer in the web view can be suspended or lost on reload.
+static CAPTURE_SESSION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+pub fn end_capture(window: &tauri::Window) {
+    if window.set_content_protected(true).is_ok() {
+        CAPTURE_SESSION.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let _ = window.emit("capture-ended", ());
+    }
+}
+
+#[tauri::command]
+pub fn set_capture_window(window: tauri::Window, enabled: bool) -> Result<()> {
+    use std::sync::atomic::Ordering;
+    if window.label() != "main" {
+        return Err("main_only".into());
+    }
+    window
+        .set_content_protected(!enabled)
+        .map_err(|_| "capture_failed")?;
+    let ticket = CAPTURE_SESSION.fetch_add(1, Ordering::SeqCst) + 1;
+    if enabled {
+        tauri::async_runtime::spawn(async move {
+            tokio::time::sleep(Duration::from_secs(60)).await;
+            while CAPTURE_SESSION.load(Ordering::SeqCst) == ticket {
+                let target = window.clone();
+                let _ = window.run_on_main_thread(move || {
+                    if CAPTURE_SESSION.load(Ordering::SeqCst) == ticket {
+                        end_capture(&target);
+                    }
+                });
+                tokio::time::sleep(Duration::from_secs(1)).await;
+            }
+        });
+    }
+    Ok(())
+}
+
 /// Fetch the configured manifest on every request. None means a successful check.
 #[tauri::command]
 pub async fn check_update<R: tauri::Runtime>(

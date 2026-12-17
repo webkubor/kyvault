@@ -11,6 +11,7 @@ bool ky_show_secret(void *rawWindow, const unsigned char *bytes, size_t length, 
     NSWindow *parent = (__bridge NSWindow *)rawWindow;
     if (![NSThread isMainThread] || !parent.isKeyWindow || parent.attachedSheet) return false;
     NSAlert *alert = [NSAlert new];
+    alert.window.sharingType = NSWindowSharingNone;
     alert.messageText = english ? @"Password or key" : @"密码或密钥";
     alert.informativeText = english ? @"Hidden after 30 seconds." : @"30 秒后自动隐藏。";
     [alert addButtonWithTitle:english ? @"Hide" : @"隐藏"];
