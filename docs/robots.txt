@@ -22,4 +22,4 @@ Allow: /
 User-agent: Google-Extended
 Allow: /
 
-Sitemap: https://webkubor.github.io/kyvault/sitemap.xml
+Sitemap: https://ky.webkubor.online/sitemap.xml

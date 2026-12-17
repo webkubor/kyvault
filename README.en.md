@@ -1,6 +1,20 @@
-<h1 align="center"><img src="desktop/ui/logo.png" width="36" height="36" alt=""> Kyvault</h1>
+<h1 align="center"><img src="desktop/ui/logo.png" width="36" height="36" alt=""> Ky (Kyvault)</h1>
 
-<p align="center"><strong>A local password vault and clipboard guard for Mac, with a secret manager CLI for developers. No Ky account required.</strong></p>
+**A desktop app for macOS and Windows (preview). Manage passwords, clipboard history and private notes locally. No Ky account required.**
+
+[Interactive demo](https://ky.webkubor.online/#demo) · [Downloads](https://ky.webkubor.online/#install) · [中文](README.md)
+
+[![Ky desktop app in action](docs/assets/tour/ky.gif)](https://ky.webkubor.online/#demo)
+
+The Mac demo uses sample data. Select GitHub in the vault to find a credential, or switch between clipboard history, private notes, local Agent permissions and the command palette.
+
+| Platform | Version | Download |
+| --- | --- | --- |
+| macOS · Apple Silicon | Ky desktop 0.8.3 | [Download DMG](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_aarch64.dmg) |
+| Windows x64 | Ky desktop 0.8.3 · unsigned preview | [Download EXE](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_windows_x64_preview.exe) · [SHA-256](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_windows_x64_preview.exe.sha256) |
+| macOS / Windows / Linux | Kyvault command line 2.8.6 | [CLI packages](https://github.com/webkubor/kyvault/releases/tag/v2.8.6) |
+
+The Windows preview passed automated checks. Manual installation on Windows is pending. Mac system permissions and screenshot protection are platform-specific.
 
 <p align="center">
   <a href="https://github.com/webkubor/kyvault/actions/workflows/test.yml"><img src="https://github.com/webkubor/kyvault/actions/workflows/test.yml/badge.svg?branch=main" alt="CLI tests"></a>
@@ -8,49 +22,6 @@
   <a href="https://github.com/webkubor/kyvault/releases/latest"><img src="https://img.shields.io/github/v/release/webkubor/kyvault?filter=v*&amp;label=CLI" alt="CLI release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/webkubor/kyvault" alt="MIT license"></a>
 </p>
-
-| Choose your tool | What you can do | Download |
-| --- | --- | --- |
-| **Ky for Mac** | Find a password; get warned when you copy a secret, with the entry hidden and the clipboard cleared on time; keep encrypted private notes. | [Mac 0.8.3 · Apple Silicon (arm64)](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_aarch64.dmg) |
-| **Kyvault CLI** | Pass an API key or token to a child process by alias. Your command contains only the alias. | [CLI 2.8.6 · macOS, Linux, Windows](https://github.com/webkubor/kyvault/releases/tag/v2.8.6) |
-
-[Website](https://webkubor.github.io/kyvault/) · [中文](README.md)
-
-From desktop 0.4.0, Ky focuses on security: passwords, keys and sensitive clipboard values. Quick notes, web clipping, idea drafts and share cards moved to Social Hub. Drafts and shares you saved earlier stay in Private collection, where you can read and delete them.
-
-Press ⌘K to open the command palette and jump to a page, action, or theme by name. ky:// links on the web bring the Ky window to the front; the link only shows the window, and Ky never reads its path or parameters.
-
-![Command palette opened with ⌘K](docs/assets/desktop/0.3.10/command-palette.png)
-
-<details>
-<summary>Preview the update window and capture controls (demo data)</summary>
-
-Press ⇧⌘S in Ky and confirm to allow capture for 60 seconds. Recordings and screen sharing can also show the main window. Hide sensitive content first. Press the shortcut again to restore protection.
-
-[![Preview the update window and capture controls (demo data)](docs/assets/desktop/0.8.2/en.png)](docs/assets/desktop/0.8.2/en.png)
-
-[![⇧⌘S](docs/assets/desktop/0.8.2/capture-en.png)](docs/assets/desktop/0.8.2/capture-en.png)
-
-</details>
-
-<details>
-<summary>Watch the in-app update demo (0.3.6)</summary>
-
-[![Ky 0.3.6 showing release notes for a test update](docs/assets/desktop/0.3.6/update-preview-en.png)](docs/assets/desktop/0.3.6/update-preview-en.mp4)
-
-Play the demo to see how to read the release notes and cancel before restarting. The available update uses test data.
-
-https://github.com/user-attachments/assets/c8fd26bf-28c0-4fac-bd11-6e6d0042f6e2
-
-</details>
-
-## On your Mac
-
-- **Find a credential.** Search by platform or purpose, then open the result to reveal its value.
-- **Clipboard secret alerts.** Copy an API key, token, private key or `password=` setting and the history entry stays hidden. Choose “Save to vault” to store it. The clipboard clears if unchanged after 30 seconds (you can turn this off in Settings).
-- **Private collection.** Choose “New” in the main window to write an encrypted note that stays on your Mac.
-
-Sync your password vault to a private GitHub or GitLab repository. The master key and private notes stay on your Mac. [Desktop guide](desktop/README.md)
 
 ## From the terminal
 

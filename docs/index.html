@@ -1,148 +1,286 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
-  <title>Ky for Mac · 本地密码管理与剪贴板保护 | Kyvault CLI</title>
-  <meta name="description" content="Ky 在 Mac 本地加密保存密码和私密笔记；复制到密钥时提醒、隐藏并按时清空剪贴板，无需注册 Ky 账号。开发者可用 Kyvault CLI 通过别名将 API Key 或 Token 注入子进程。">
-  <meta name="keywords" content="Mac 密码管理器, 剪贴板保护, 本地加密, 私密笔记, API Key 管理, Token 管理, local-first, password manager, secret manager, private notes, CLI">
-  <meta name="author" content="webkubor">
-  <link rel="author" href="https://github.com/webkubor">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Ky for Mac · 本地密码管理与剪贴板保护 | Kyvault CLI">
-  <meta property="og:description" content="Ky 在 Mac 本地加密保存密码和私密笔记；复制到密钥时提醒、隐藏并按时清空剪贴板，无需注册 Ky 账号。开发者可用 Kyvault CLI 通过别名将 API Key 或 Token 注入子进程。">
-  <meta property="og:image" content="https://webkubor.github.io/kyvault/assets/desktop/social.png">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Ky for Mac 私人工具工作台的桌面界面">
-  <meta property="og:url" content="https://webkubor.github.io/kyvault/">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Ky for Mac · 本地密码管理与剪贴板保护 | Kyvault CLI">
-  <meta name="twitter:description" content="Ky 在 Mac 本地加密保存密码和私密笔记；复制到密钥时提醒、隐藏并按时清空剪贴板，无需注册 Ky 账号。开发者可用 Kyvault CLI 通过别名将 API Key 或 Token 注入子进程。">
-  <meta name="twitter:image" content="https://webkubor.github.io/kyvault/assets/desktop/social.png">
-  <meta name="twitter:image:alt" content="Ky for Mac 私人工具工作台的桌面界面">
-  <link rel="icon" href="assets/ky-logo.png" type="image/png">
-  <link rel="canonical" href="https://webkubor.github.io/kyvault/">
-  <link rel="stylesheet" href="styles.css">
-  <script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  "name": "Ky for Mac",
-  "applicationCategory": "SecurityApplication",
-  "operatingSystem": "macOS (Apple Silicon)",
-  "description": "本地加密的密码管理与剪贴板保护工具，复制到密钥时提醒并按时清空。",
-  "downloadUrl": "https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_aarch64.dmg"
-}
-  </script>
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "Kyvault CLI",
-    "description": "A local-first secret manager for API keys, tokens, passwords, and credentials. Encrypts data with AES-256-GCM and injects secret values into subprocesses through aliases.",
-    "applicationCategory": "SecurityApplication",
-    "operatingSystem": "macOS, Linux, Windows",
-    "license": "https://opensource.org/license/mit/",
-    "codeRepository": "https://github.com/webkubor/kyvault",
-    "keywords": ["secret manager", "API key manager", "CLI"]
-  }
-  </script>
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "mainEntity": [
-      {"@type":"Question","name":"Where are secrets stored? 密钥存在哪里？","acceptedAnswer":{"@type":"Answer","text":"The default file store is ~/.keyring/ unless KYVAULT_STORE_DIR is set. File-backend decryption is offline. GitLab ciphertext sync and the D1 backend are optional network features."}},
-      {"@type":"Question","name":"Is plaintext ever sent anywhere? 明文会被发送出去吗？","acceptedAnswer":{"@type":"Answer","text":"The file backend encrypts and decrypts offline. ky run injects values into the child environment without first handing them to the model. ky get prints plaintext, and child output can expose values. Checks, updates, sync and D1 use the network."}},
-      {"@type":"Question","name":"How does alias injection work? 别名注入如何工作？","acceptedAnswer":{"@type":"Answer","text":"Map a harmless alias or secret:// URI to a stored secret, then run a command with ky run --env NAME=secret://platform/name -- command. Kyvault resolves the value locally and passes it to the subprocess environment."}},
-      {"@type":"Question","name":"What is the legacy Auth Guard? 旧版 Auth Guard 是什么？","acceptedAnswer":{"@type":"Answer","text":"The legacy implementation derives an AES key from the public SSH .pub file. It does not prove private-key possession, and TOTP verification is not wired to sensitive commands. It is not a security boundary for copied vaults or remote agents. Per-credential agent authorization requires a broker and is not implemented yet."}},
-      {"@type":"Question","name":"How do I migrate from .env? 如何从 .env 迁移？","acceptedAnswer":{"@type":"Answer","text":"Use ky import --dry-run to review an import before applying it. The dry run prints the planned mapping without writing to the vault."}}
-    ]
-  }
-  </script>
-</head>
-<body>
-  <a class="skip-link" href="#main">跳到正文 / Skip to content</a>
-  <header class="site-header">
-    <a class="brand" href="#top" aria-label="Kyvault home"><img src="assets/ky-logo.png" alt="" width="30" height="30"><span>KYVAULT</span></a>
-    <nav aria-label="主导航 / Main navigation">
-      <a href="#top">Mac 桌面版</a><a href="#cli">CLI</a><a href="#how">工作原理</a><a href="#features">功能</a><a href="#compare">行为与边界</a><a href="#faq">FAQ</a>
-      <a class="nav-cta" href="https://github.com/webkubor/kyvault/releases/tag/v2.8.6">获取 CLI <span aria-hidden="true">↗</span></a>
-    </nav>
-  </header>
-  <main id="main">
-    <section class="desktop-intro" id="top" aria-labelledby="desktop-title">
-      <div class="desktop-pitch">
-        <p class="desktop-name" lang="en">Ky for Mac</p>
-        <h1 id="desktop-title">本地密码库与<wbr><span class="desktop-title-unit">剪贴板保护</span></h1>
-        <p class="desktop-lede">按平台找密码。复制到 API Key、私钥或密码时，Ky 会提醒你存进密码库，历史里隐藏原文，并按时清空剪贴板。内容在 Mac 本地加密，无需注册 Ky 账号。</p>
-        <p class="desktop-lede">开发者可用 Kyvault 命令行，通过别名给工具传入 API Key 和 Token。</p>
-        <div class="hero-actions">
-          <a class="button primary" href="https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_aarch64.dmg">下载 Mac 版（Apple Silicon）<span aria-hidden="true">↓</span></a>
-          <a class="button secondary" href="https://github.com/webkubor/kyvault/releases/tag/v2.8.6">下载命令行版</a>
-          <a class="button" href="ky://open">已安装？打开 Ky</a>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Ky 桌面密码库 · macOS 与 Windows | Kyvault</title>
+    <meta
+      name="description"
+      content="在本机管理密码、API Key、剪贴板和私密笔记。体验 Ky 桌面应用，下载 Mac 版、Windows 测试版或 Kyvault 命令行工具。"
+    />
+    <link rel="canonical" href="https://ky.webkubor.online/" />
+    <meta property="og:title" content="Ky · 本地密码库与剪贴板保护" />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:description"
+      content="一款适用于 macOS 和 Windows 的开源桌面应用。点击切换真实界面演示。"
+    />
+    <meta property="og:url" content="https://ky.webkubor.online/" />
+    <meta
+      property="og:image"
+      content="https://ky.webkubor.online/assets/tour/vault.png"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#f6f8f4" />
+    <link rel="icon" href="assets/ky-logo.png" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="tour.js" defer></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Ky",
+        "applicationCategory": "SecurityApplication",
+        "operatingSystem": "macOS, Windows",
+        "url": "https://ky.webkubor.online/",
+        "screenshot": "https://ky.webkubor.online/assets/tour/vault.png",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
+  </head>
+  <body>
+    <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <symbol id="mac" viewBox="0 0 24 24">
+          <path
+            fill="currentColor"
+            stroke="none"
+            d="M17.2 1c.2 2-1.6 4.6-4.5 4.7C12.5 3.3 14.7 1.2 17.2 1ZM21 16.8c-.5 1.4-2.2 5.7-4.8 5.7-1.4 0-2.1-.9-3.9-.9s-2.5.9-3.8.9c-2.6.1-5.6-5.3-5.6-9.6 0-4 2.5-6.6 5.7-6.6 1.6 0 3 1 4 1s2.7-1.2 4.5-1.1c.9 0 3.1.4 4.3 2.3-3.5 2-3.5 6.5-.4 8.3Z"
+          />
+        </symbol>
+        <symbol id="win" viewBox="0 0 24 24">
+          <path
+            stroke="none"
+            fill="currentColor"
+            d="M2 4.5 10.5 3.3V11H2zm10-1.4L22 1.7V11H12zM2 12.5h8.5v7.8L2 19.1zm10 0h10v9.6l-10-1.5z"
+          />
+        </symbol>
+        <symbol id="expand" viewBox="0 0 24 24">
+          <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" />
+        </symbol>
+        <symbol id="key" viewBox="0 0 24 24">
+          <path d="M14 14a6 6 0 1 0-4-4L3 17v4h4v-3h3z" />
+          <circle cx="16" cy="8" r="1" />
+        </symbol>
+        <symbol id="clip" viewBox="0 0 24 24">
+          <rect x="8" y="2" width="8" height="5" rx="2" />
+          <path
+            d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M8 12h8m-8 4h5"
+          />
+        </symbol>
+        <symbol id="note" viewBox="0 0 24 24">
+          <path
+            d="M15 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10l-6 6v-5a1 1 0 0 1 1-1h5M8 8h8m-8 4h5"
+          />
+        </symbol>
+        <symbol id="bot" viewBox="0 0 24 24">
+          <rect x="3" y="7" width="18" height="13" rx="4" />
+          <path d="M12 7V3H9M8 12v3m8-3v3M1 12v3m22-3v3" />
+        </symbol>
+        <symbol id="cmd" viewBox="0 0 24 24">
+          <path
+            d="M9 9H6a3 3 0 1 1 3-3v12a3 3 0 1 1-3-3h12a3 3 0 1 1-3 3V6a3 3 0 1 1 3 3Z"
+          />
+        </symbol>
+      </defs>
+    </svg>
+    <a href="#main" class="skip">跳到正文</a>
+    <header>
+      <nav class="wrap">
+        <a class="brand" href="#main"
+          ><img src="assets/ky-logo.png" width="36" height="36" alt="" />Ky</a
+        >
+        <a href="#demo">功能演示</a><a href="#install">下载</a
+        ><a href="#cli">命令行</a><a href="#faq">常见问题</a>
+        <a class="source" href="https://github.com/webkubor/kyvault"
+          >GitHub ↗</a
+        >
+      </nav>
+    </header>
+    <main id="main">
+      <section class="wrap hero">
+        <div class="intro">
+          <a
+            class="version"
+            href="https://github.com/webkubor/kyvault/releases/tag/desktop-v0.8.3"
+            ><i></i> Ky 0.8.3 桌面版 <span>›</span></a
+          >
+          <h1>密码和密钥，<br /><em>留在本机。</em></h1>
+          <p>
+            一个桌面 App，管好密码、剪贴板和私密笔记。<br
+              class="wide"
+            />本地加密，无需注册 Ky 账号。
+          </p>
+          <div class="downloads">
+            <a
+              class="button solid"
+              id="mac-download"
+              href="https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_aarch64.dmg"
+              ><svg><use href="#mac" /></svg>下载 Mac 版</a
+            ><a class="button" href="#windows" id="win-download"
+              ><svg><use href="#win" /></svg>Windows 测试版</a
+            >
+          </div>
+          <a class="open" href="ky://open">已安装？打开 Ky ↗</a>
         </div>
-        <p class="hero-meta">首次安装用 DMG；已装好可点「打开 Ky」唤起应用，或在「更新日志」内升级。链接只把窗口叫到前面，Ky 不读取其中的内容。<a href="https://github.com/webkubor/kyvault/releases/tag/desktop-v0.8.3">0.8.3 版本说明</a> · <a href="https://raw.githubusercontent.com/webkubor/kyvault/dbaed7fefedc6229208fa8c4bb453c9a4cecd4e6/docs/assets/desktop/0.8.2/zh-CN.png">更新窗口预览</a></p>
+        <div class="set" id="demo">
+          <div class="tv">
+            <button class="screen" aria-label="放大密码库演示">
+              <img
+                src="assets/tour/vault.png"
+                alt="密码库按平台分组的界面，使用模拟数据"
+                width="2048"
+                height="1360"
+                fetchpriority="high"
+              />
+            </button>
+            <div class="console">
+              <div class="channel">
+                <i></i><span id="number">01</span><span id="now">密码库</span>
+              </div>
+              <div class="speaker"></div>
+              <button id="prev" aria-label="上一项">
+                <svg><path d="m14 6-6 6 6 6" /></svg>
+              </button>
+              <button id="play" aria-label="暂停演示">
+                <svg><path d="M9 6v12m6-12v12" /></svg>
+              </button>
+              <button id="next" aria-label="下一项">
+                <svg><path d="m10 6 6 6-6 6" /></svg>
+              </button>
+              <button id="expand-view" aria-label="放大界面">
+                <svg><use href="#expand" /></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="features" class="wrap tour" aria-label="功能演示">
+        <div class="options">
+          <button data-id="vault" aria-pressed="true">
+            <svg><use href="#key" /></svg><b>密码库</b
+            ><small>按平台找账号和密钥</small>
+          </button>
+          <button data-id="history" aria-pressed="false">
+            <svg><use href="#clip" /></svg><b>剪贴板保护</b
+            ><small>识别并隐藏敏感内容</small>
+          </button>
+          <button data-id="private" aria-pressed="false">
+            <svg><use href="#note" /></svg><b>私密收藏</b
+            ><small>在本机加密保存图文</small>
+          </button>
+          <button data-id="agents" aria-pressed="false">
+            <svg><use href="#bot" /></svg><b>本机 Agent</b
+            ><small>查看工具和凭据授权</small>
+          </button>
+          <button data-id="palette" aria-pressed="false">
+            <svg><use href="#cmd" /></svg><b>命令面板</b
+            ><small>搜操作，直接跳转</small>
+          </button>
+        </div>
+        <div class="caption">
+          <span id="tip"
+            >从平台列表进入 GitHub，区分个人令牌、部署密钥和恢复码。</span
+          ><span>Mac 实际界面 · 模拟数据</span>
+        </div>
+      </section>
+      <section class="wrap lower" id="install">
+        <h2>选择你的系统</h2>
+        <div class="row">
+          <svg><use href="#mac" /></svg>
+          <h3>macOS</h3>
+          <p>
+            Apple Silicon · 桌面正式版 0.8.3<br />首次安装打开
+            DMG，拖到「应用程序」。
+          </p>
+          <a
+            class="button"
+            href="https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_aarch64.dmg"
+            >下载 DMG ↓</a
+          >
+        </div>
+        <div class="row" id="windows">
+          <svg><use href="#win" /></svg>
+          <h3>Windows</h3>
+          <p>
+            x64 · 桌面测试版 0.8.3<br />安装包未签名，部分系统功能仅适用于 Mac。
+          </p>
+          <a
+            class="button"
+            href="https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_windows_x64_preview.exe"
+            >下载 EXE ↓</a
+          >
+        </div>
+        <div class="row" id="cli">
+          <svg><path d="m4 6 6 6-6 6m8 0h8" /></svg>
+          <h3>Kyvault CLI</h3>
+          <p>
+            macOS、Windows、Linux · 命令行工具 2.8.6<br />用别名向指定的子进程传入密钥。
+          </p>
+          <a
+            class="button"
+            href="https://github.com/webkubor/kyvault/releases/tag/v2.8.6"
+            >选择系统 ↗</a
+          >
+        </div>
+        <div class="shell">
+          <code>cargo install kyvault</code><button id="copy">复制命令</button>
+        </div>
+        <p class="guide">
+          已安装 Rust？在终端运行上面的命令。<a
+            href="https://github.com/webkubor/kyvault/blob/main/docs/cli-guide.md"
+            >查看命令行手册 ↗</a
+          >
+        </p>
+      </section>
+      <section class="wrap lower" id="faq">
+        <h2>常见问题</h2>
+        <details>
+          <summary>我的密码会上传到哪里？</summary>
+          <p>
+            默认加密保存在本机。只有主动配置同步后，密码库的加密文件才会同步到你指定的
+            GitHub 或 GitLab
+            私有仓库。主密钥和私密收藏留在本机。请单独备份主密钥。
+          </p>
+        </details>
+        <details>
+          <summary>复制了 API Key，剪贴板会怎么处理？</summary>
+          <p>
+            Ky 识别到疑似密钥时，默认隐藏历史记录中的原文。剪贴板内容 30
+            秒内没有变化时会自动清空。你可以在设置里关闭自动清空。
+          </p>
+        </details>
+        <details>
+          <summary>怎样截图报错？</summary>
+          <p>
+            Mac 上先隐藏敏感信息，再在 Ky 中按 ⇧⌘S 并确认。接下来 60
+            秒可以用系统截图，录屏和共享屏幕也可能看到窗口。再按一次可提前恢复保护。
+          </p>
+        </details>
+        <details>
+          <summary>如何更新桌面版？</summary>
+          <p>
+            Mac 版可从「更新日志」查看新版，安装后自动重启。Windows
+            测试版请从本页获取安装包。命令行版本独立发布。
+          </p>
+        </details>
+      </section>
+    </main>
+    <footer class="wrap">
+      <a class="brand" href="#main"
+        ><img src="assets/ky-logo.png" width="28" height="28" alt="" />Ky</a
+      ><a href="https://github.com/webkubor/kyvault/releases">更新日志</a
+      ><a href="https://github.com/webkubor/kyvault/blob/main/SECURITY.md"
+        >安全说明</a
+      ><a href="https://github.com/webkubor/kyvault/blob/main/LICENSE">MIT</a>
+    </footer>
+    <dialog aria-label="演示大图">
+      <form method="dialog"><button aria-label="关闭大图">×</button></form>
+      <img alt="" />
+      <div>
+        <button id="large-prev">← 上一项</button><span></span
+        ><button id="large-next">下一项 →</button>
       </div>
-      <a class="desktop-preview" href="assets/desktop/home-motion.png" aria-label="查看工作台首页原图"><img src="assets/desktop/home-motion.png" alt="Ky 工作台首页，汇总凭据和私密收藏" fetchpriority="high"></a>
-    </section>
-    <section class="desktop-gallery" aria-label="Mac 桌面功能">
-      <figure>
-        <figcaption><h2>找回密码</h2><p>按平台、账号或别名搜索。在 Mac 原生窗口查看原值，窗口失焦即隐藏。</p></figcaption>
-        <a href="assets/desktop/vault.png" aria-label="查看密码库原图"><img loading="lazy" src="assets/desktop/vault.png" alt="密码库中的平台筛选、凭据列表与详情"></a>
-      </figure>
-      <figure>
-        <figcaption>
-          <h2>私密笔记</h2>
-          <p>不想放进密码字段的私密内容，写成加密笔记存在本机，锁定后看不到。</p>
-          <p>想收集灵感、整理成图文再发出去，用 Social Hub；Ky 只管保密。</p>
-        </figcaption>
-        <a href="assets/desktop/private.png" aria-label="查看私密收藏原图"><img loading="lazy" src="assets/desktop/private.png" alt="Ky 的私密收藏界面"></a>
-      </figure>
-    </section>
-    <section class="hero" id="cli" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <p class="eyebrow"><span class="pulse" aria-hidden="true"></span> LOCAL-FIRST · AES-256-GCM · ZERO NETWORK FOR LOCAL DECRYPTION</p>
-        <h2 id="hero-title">本地优先的密钥管理器<span>Local-first secret manager</span></h2>
-        <p class="hero-lede">让 AI 用凭证引用构造命令，无需先把明文交给模型。Kyvault 默认本地加密存储，在运行时将值注入子进程环境。</p>
-        <p class="hero-lede en">Use secret references in AI-generated commands, then inject values at runtime. Child output and plaintext reads still need care.</p>
-        <div class="hero-actions"><a class="button primary" href="https://github.com/webkubor/kyvault/releases/tag/v2.8.6">安装 Kyvault <span aria-hidden="true">→</span></a><a class="button secondary" href="https://github.com/webkubor/kyvault">查看源码</a></div>
-        <p class="hero-meta">开源 MIT · macOS / Linux / Windows · 预编译二进制，无需额外语言运行时</p>
-      </div>
-      <div class="terminal" aria-label="别名注入命令示例">
-        <div class="terminal-bar"><span></span><span></span><span></span><span class="terminal-label">SAFE EXECUTION</span></div>
-        <div class="terminal-body"><p class="terminal-comment"># AI sees an alias. The process gets the secret.</p><p><span class="prompt">$</span> ky run --env</p><p class="indent">GITHUB_TOKEN=<span class="alias">secret://github/main</span> \</p><p class="indent">-- git push</p><div class="terminal-rule"></div><p class="terminal-comment"># Plaintext stays out of the prompt.</p><p class="terminal-ok"><span aria-hidden="true">✓</span> injected into subprocess</p><p class="terminal-ok"><span aria-hidden="true">✓</span> decrypted locally, offline</p><p class="terminal-ok"><span aria-hidden="true">✓</span> command contains only the reference</p></div>
-      </div>
-      <div class="hero-orbit orbit-a" aria-hidden="true"></div><div class="hero-orbit orbit-b" aria-hidden="true"></div>
-    </section>
-    <section class="trust-strip" aria-label="Kyvault properties"><span><b>01</b> 本地优先 / Local-first</span><span><b>02</b> AES-256-GCM</span><span><b>03</b> 别名注入 / Alias injection</span><span><b>04</b> MIT License</span></section>
-    <section class="problem section" aria-labelledby="problem-title"><div class="section-kicker">THE PROBLEM</div><div class="problem-grid"><h2 id="problem-title">你的 <code>.env</code><br>不该进入 AI 上下文。</h2><div><p>把密钥放进项目环境变量或提示词，AI 编码工具就可能在读取配置、调试输出或生成代码时接触到它。这可能使明文进入模型上下文与会话记录；是否用于训练取决于所用服务的政策与设置。</p><p>Kyvault 把密文留在本机。AI 只写变量名和稳定的 <code>secret://</code> 地址；<code>ky run</code> 在本地解密并将值传给子进程。</p></div></div></section>
-    <section class="section how-section" id="how" aria-labelledby="how-title"><div class="section-kicker">HOW IT WORKS</div><h2 id="how-title">三步，用引用构造命令、运行时注入凭证</h2><div class="steps"><article class="step"><span class="step-no">01</span><h3>本地加密存储</h3><p>写入 API Key、Token、密码等凭证。Kyvault 使用 AES-256-GCM 加密，密文保存在本地用户配置目录。</p><code>ky set secret://github/main -</code></article><article class="step"><span class="step-no">02</span><h3>用别名描述所需凭证</h3><p>命令、规则和 AI 上下文只出现变量名与 <code>secret://</code> URI，不需要复制密钥明文。</p><code>GITHUB_TOKEN=secret://github/main</code></article><article class="step"><span class="step-no">03</span><h3>运行时单向注入</h3><p><code>ky run</code> 在本地解密，将值注入目标子进程的环境变量并执行命令。</p><code>ky run --env … -- git push</code></article></div></section>
-    <section class="install-section section" id="install" aria-labelledby="install-title"><div class="install-copy"><div class="section-kicker">GET STARTED</div><h2 id="install-title">一个命令，开始保护密钥。</h2><p>下载预编译二进制，无需额外安装 Python、Node 或 Rust 工具链。Linux GNU 目标仍需兼容的系统库。安装器创建 <code>ky</code> 符号链接，与 <code>kyvault</code> 使用同一二进制。</p></div><div class="install-code"><span class="code-label">TERMINAL</span><code>curl -fsSL https://raw.githubusercontent.com/webkubor/kyvault/main/install.sh | bash</code><p class="alt-install">或 / or: <code>cargo install kyvault</code></p><p><span aria-hidden="true">→</span> then run <b>ky</b> or <b>kyvault</b></p></div><div class="install-links"><a href="https://github.com/webkubor/kyvault/releases/tag/v2.8.6">CLI 平台下载 ↗</a><a href="https://raw.githubusercontent.com/webkubor/kyvault/main/install.sh">查看 install.sh ↗</a></div></section>
-    <section class="section comparison" id="compare" aria-labelledby="compare-title"><div class="section-kicker">BEHAVIOR &amp; BOUNDARIES</div><h2 id="compare-title">Kyvault 的行为与边界</h2><p class="section-intro">本地加密与运行时注入减少了主动向模型提供明文的需要，同时保留以下边界。</p><div class="table-wrap"><table><thead><tr><th scope="col">能力 / Capability</th><th scope="col">实际行为与边界 / Behavior and boundary</th></tr></thead><tbody><tr><th scope="row">默认本地存储 / Local default</th><td>文件后端使用 AES-256-GCM 加密，读取与解密无需联网。File reads and decryption work offline.</td></tr><tr><th scope="row"><code>ky run</code></th><td>命令引用别名或 URI，值在运行时注入子进程环境，无需先交给模型。References become child environment values at runtime.</td></tr><tr><th scope="row"><code>ky get</code></th><td>输出解密后的明文；AI 执行时，输出可能进入模型上下文。Prints plaintext, which an assistant may receive.</td></tr><tr><th scope="row">可选网络 / Optional network</th><td>API 验证与余额查询、更新、GitLab 同步及可选 D1 后端会联网。Validation, updates, sync and D1 use the network.</td></tr><tr><th scope="row">子进程输出 / Child output</th><td>子进程可读取或输出注入值；Kyvault 不隔离子进程或自动过滤日志。No child sandbox or automatic log filtering.</td></tr></tbody></table></div></section>
-    <section class="section capabilities" id="features" aria-labelledby="features-title"><div class="section-kicker">CAPABILITIES</div><h2 id="features-title">一座本地加密凭证台账</h2><div class="cap-grid"><article><span class="cap-icon" aria-hidden="true">⌘</span><h3>给 AI 安全用密钥</h3><p>用 <code>ky run</code> 将密钥注入子进程。<code>ky connect</code> 可为 Gemini、agy、Claude、Codex、Hermes 和项目本地助手 接入规则与技能。</p></article><article><span class="cap-icon" aria-hidden="true">▤</span><h3>不止 API Key</h3><p>用 URI 管理平台密钥、账号密码、服务器 IP / 端口 / 密码、云服务租金与 CLI 多 Profile Token。</p><p class="uri-list"><code>secret://github/main</code><code>secret://account/github/user</code><code>secret://server/host/field</code><code>secret://cli/gh/main</code></p></article><article><span class="cap-icon" aria-hidden="true">◉</span><h3>旧版 Auth Guard 兼容</h3><p>早期实现从公开 SSH 公钥派生 AES key，不验证私钥持有；TOTP 也未接入敏感命令。不能把它视为密库保护或远程 Agent 授权。</p></article><article><span class="cap-icon" aria-hidden="true">↗</span><h3>验证、迁移、整理</h3><p>运行 <code>ky check</code> 验证支持的平台密钥与余额；用预览模式导入现有 <code>.env</code>；通过 <code>ky wizard</code> 规范分类和命名。</p></article><article><span class="cap-icon" aria-hidden="true">▣</span><h3>本地 Web GUI</h3><p>运行 <code>ky ui</code> 启动本地面板并自动打开浏览器。运行 <code>ky wizard</code> 使用终端分类向导。</p></article><article><span class="cap-icon" aria-hidden="true">⇄</span><h3>可选团队密文同步</h3><p>团队可通过 GitLab 同步加密后的密文和脱敏元信息；解密仍在本地完成，根密钥不入仓。</p></article></div></section>
-    <section class="section faq-section" id="faq" aria-labelledby="faq-title"><div class="section-kicker">FAQ</div><h2 id="faq-title">常见问题</h2><div class="faq-list"><details><summary>密钥存在哪里？Where are secrets stored?</summary><p>文件后端默认使用 <code>~/.keyring/</code>，可通过 <code>KYVAULT_STORE_DIR</code> 指定目录；读取与解密无需联网。GitLab 密文同步和 D1 后端是可选网络功能。</p></details><details><summary>明文会被发送到哪里吗？Is plaintext sent anywhere?</summary><p>文件后端的加解密无需联网。<code>ky run</code> 把值注入子进程，无需先交给模型；但 <code>ky get</code> 会输出明文，子进程也可能输出凭证。验证、更新、同步与 D1 会访问网络。</p></details><details><summary>别名注入如何工作？How does alias injection work?</summary><p>把别名或 <code>secret://</code> URI 映射到已存凭证，然后运行 <code>ky run --env NAME=secret://platform/name -- command</code>。Kyvault 本地解析凭证，再通过子进程环境变量传入。</p></details><details><summary>旧版 Auth Guard 是否验证 SSH 私钥？</summary><p>不验证。旧实现从公开 SSH <code>.pub</code> 文件派生解密 key；TOTP 校验也没有接入敏感命令。它不能保护被复制的密库，也不能用于服务器 Agent 授权。逐条凭据授权由实验性的 <code>ky broker</code>（OpenSSH forced-command）承担，主设备签名审批与自动轮换尚未实现。</p></details><details><summary>如何从 .env 迁移？</summary><p>运行 <code>ky import --dry-run</code> 先预览导入计划；它只输出映射，不写入密钥库。</p></details></div></section>
-    <section class="final-cta"><div><div class="section-kicker">KEEP YOUR SECRETS YOURS</div><h2>从今天起，把明文留在本机。</h2><p>Kyvault CLI · MIT · Built for developers and AI agents.</p></div><a class="button primary" href="https://github.com/webkubor/kyvault/releases/tag/v2.8.6">下载 CLI <span aria-hidden="true">↗</span></a></section>
-  </main>
-  <footer><a class="brand" href="#top"><img src="assets/ky-logo.png" alt="" width="30" height="30"><span>KYVAULT</span></a><p>Local-first secrets for developers and AI agents.</p><div><a href="https://github.com/webkubor/kyvault">GitHub repo</a><a href="https://github.com/webkubor/kyvault/releases">Releases</a><a href="https://raw.githubusercontent.com/webkubor/kyvault/main/install.sh">install.sh</a><a href="https://github.com/webkubor/kyvault/blob/main/LICENSE">MIT License</a></div><small>© Kyvault contributors · MIT License</small></footer>
-  <script>
-    // Anonymous website counts; no URL, referrer, identity or credentials leave the page.
-    (() => {
-      if (location.origin !== "https://webkubor.github.io" || location.pathname !== "/kyvault/" ||
-          navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true) return;
-      try {
-        if (localStorage.getItem('kyvault-analytics') === 'off') return;
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 5000);
-        void fetch("https://api.webkubor.online/v1/analytics/events", {
-          method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
-          headers: { 'content-type': 'application/json' }, signal: controller.signal,
-          body: JSON.stringify({ project: 'kyvault', event_id: crypto.randomUUID(), event: 'page.view', properties: {} }),
-        }).catch(() => {}).finally(() => clearTimeout(timeout));
-      } catch { /* Measurement must never interrupt browsing. */ }
-    })();
-  </script>
-</body>
+    </dialog>
+  </body>
 </html>

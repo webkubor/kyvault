@@ -1,6 +1,20 @@
-<h1 align="center"><img src="desktop/ui/logo.png" width="36" height="36" alt=""> Kyvault</h1>
+<h1 align="center"><img src="desktop/ui/logo.png" width="36" height="36" alt=""> Ky (Kyvault)</h1>
 
-<p align="center"><strong>macOS 与 Windows 本地密码库和剪贴板安全工具，也是开发者的命令行密钥管理工具。无需注册 Ky 账号。</strong></p>
+**Ky 是一款桌面 App，支持 macOS 和 Windows（测试版）。密码、剪贴板历史和私密笔记都保存在本机，无需注册 Ky 账号。**
+
+[官网交互演示](https://ky.webkubor.online/#demo) · [下载安装](https://ky.webkubor.online/#install) · [English](README.en.md)
+
+[![Ky 桌面 App 操作动图，选择平台并查找凭据](docs/assets/tour/ky.gif)](https://ky.webkubor.online/#demo)
+
+动图来自 Mac 版，使用模拟数据。点进官网，选「密码库」里的 GitHub 分组查看凭据列表，也可以切到剪贴板历史、私密收藏、本机 Agent 授权和命令面板。
+
+| 平台 | 版本 | 下载 |
+| --- | --- | --- |
+| macOS · Apple Silicon | Ky 桌面版 0.8.3 | [下载 DMG](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_aarch64.dmg) |
+| Windows x64 | Ky 桌面测试版 0.8.3 · 未签名 | [下载 EXE](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_windows_x64_preview.exe) · [校验值](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_windows_x64_preview.exe.sha256) |
+| macOS / Windows / Linux | Kyvault 命令行版 2.8.6 | [下载命令行工具](https://github.com/webkubor/kyvault/releases/tag/v2.8.6) |
+
+Windows 测试版已通过自动化检查，尚未在 Windows 真机上手动验收。Mac 系统权限管理和截图保护仅适用于 Mac。
 
 <p align="center">
   <a href="https://github.com/webkubor/kyvault/actions/workflows/test.yml"><img src="https://github.com/webkubor/kyvault/actions/workflows/test.yml/badge.svg?branch=main" alt="CLI tests"></a>
@@ -8,49 +22,6 @@
   <a href="https://github.com/webkubor/kyvault/releases/latest"><img src="https://img.shields.io/github/v/release/webkubor/kyvault?filter=v*&amp;label=CLI" alt="CLI release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/webkubor/kyvault" alt="MIT license"></a>
 </p>
-
-| 选哪个 | 可以做什么 | 下载 |
-| --- | --- | --- |
-| **Ky 桌面版** | 按平台查密码；剪贴板里复制了密钥会提醒、隐藏并按时清空；私密笔记加密存在本机。 | [Mac 0.8.3 · Apple Silicon（arm64）](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_aarch64.dmg) |
-| **Kyvault 命令行** | 通过别名把 API Key 或 Token 传给子进程，命令里只写别名。 | [CLI 2.8.6 · macOS、Linux、Windows](https://github.com/webkubor/kyvault/releases/tag/v2.8.6) |
-
-[官网](https://webkubor.github.io/kyvault/) · [English](README.en.md)
-
-从桌面版 0.4.0 起，Ky 只管安全：密码、密钥和剪贴板里的敏感值。闪记、网页收藏、想法草稿和复制卡片已移到 Social Hub；以前存的草稿和分享仍在「私密收藏」里，可以查看和删除。
-
-按 ⌘K 打开命令面板，输入页面、操作或主题的名字直接跳转。网页上的 `ky://` 链接会把 Ky 的窗口叫到前面；链接只用来叫出窗口，Ky 不读取其中的路径和参数。
-
-![按 ⌘K 打开的命令面板](docs/assets/desktop/0.3.10/command-palette.png)
-
-<details>
-<summary>查看更新窗口和截图保护（演示数据）</summary>
-
-在 Ky 按 ⇧⌘S，确认后 60 秒内可用系统截图。期间录屏和屏幕共享也能看到主窗口，请先隐藏敏感信息。再按一次可恢复保护。
-
-[![查看更新窗口和截图保护（演示数据）](docs/assets/desktop/0.8.2/zh-CN.png)](docs/assets/desktop/0.8.2/zh-CN.png)
-
-[![⇧⌘S](docs/assets/desktop/0.8.2/capture-zh-CN.png)](docs/assets/desktop/0.8.2/capture-zh-CN.png)
-
-</details>
-
-<details>
-<summary>查看 0.3.6 应用内更新演示</summary>
-
-[![Ky 0.3.6 显示测试更新的版本号和说明](docs/assets/desktop/0.3.6/update-preview-zh.png)](docs/assets/desktop/0.3.6/update-preview-zh.mp4)
-
-点击截图播放演示：打开新版本提示，阅读更新说明，再取消重启。画面使用测试更新数据。
-
-https://github.com/user-attachments/assets/bf222d0b-031a-44d5-8692-9b95b9b40a6d
-
-</details>
-
-## 在 Mac 上开始
-
-- **查密码**　在「我的密钥」搜平台和用途，例如「支付宝 私钥」。点开凭证就能查看原值。
-- **剪贴板密钥提醒**　复制了 API Key、令牌、私钥或 `password=` 配置，剪贴板历史默认隐藏这条，点「存入密钥」就能收进密码库；剪贴板 30 秒没变会自动清空（可在设置里关闭）。
-- **私密收藏**　在主窗口点「新建」，写只存在本机的加密笔记，可附原图。
-
-密码库可以同步到自己的 GitHub 或 GitLab 私有仓库。主密钥和私密收藏留在本机。[桌面版使用说明](desktop/README.md)
 
 ## 在终端使用
 
