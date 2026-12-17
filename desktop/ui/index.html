@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="vault.css">
   <link rel="stylesheet" href="ai-billing.css">
   <link rel="stylesheet" href="agents.css">
+  <link rel="stylesheet" href="privacy.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -33,6 +34,7 @@
     <nav>
       <button class="nav-item" data-view="vault" data-i18n-aria="nav.vault"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.vault"></span></button>
       <button class="nav-item" data-view="ai-billing" data-i18n-aria="nav.aiBilling"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.aiBilling"></span></button>
+      <button class="nav-item" data-view="privacy" data-i18n-aria="nav.privacy" hidden><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v5q0 6 8 10 8-4 8-10V6z M9 12l2 2 4-5"/></svg><span data-i18n="nav.privacy"></span></button>
       <button class="nav-item" data-view="agents" data-i18n-aria="nav.agents"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.agents"></span></button>
       <button class="nav-item" data-view="private" data-i18n-aria="nav.private"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.private"></span></button>
       <div class="nav-group" data-i18n="group.more"></div>
@@ -55,6 +57,7 @@
         <h1 id="view-title"></h1>
       </div>
       <div class="toolbar-right">
+        <button id="import-open" data-i18n="import.title" aria-haspopup="dialog" hidden></button>
         <button id="add" class="primary"></button>
         <button id="collapse-toolbar" class="icon" data-i18n-aria="toolbar.collapse" aria-expanded="true"><span class="chevron" aria-hidden="true"></span></button>
       </div>
@@ -81,6 +84,13 @@
     </div>
     <section id="home" hidden></section>
     <section id="ai-billing" hidden></section>
+    <section id="privacy" hidden>
+      <div class="privacy-tools">
+        <input id="privacy-search" class="ky-control" type="search" autocomplete="off" data-i18n-placeholder="privacy.search" data-i18n-aria="privacy.search">
+        <button id="privacy-refresh" data-i18n="privacy.refresh"></button>
+      </div>
+      <div id="privacy-results"></div>
+    </section>
     <section id="agents" hidden></section>
     <section id="account" hidden></section>
     <section id="workspace" hidden></section>
@@ -126,6 +136,15 @@
     </footer>
   </main>
 
+  <dialog id="password-import" aria-labelledby="import-title">
+    <div class="dialog-heading"><h2 id="import-title" data-i18n="import.title"></h2><button class="quiet close" data-i18n-aria="dialog.close">×</button></div>
+    <p data-i18n="import.scope"></p>
+    <div class="setting-row"><div><strong>Chrome</strong><p data-i18n="import.chrome"></p></div></div>
+    <div class="setting-row"><div><strong data-i18n="privacy.passwords"></strong><p data-i18n="import.apple"></p></div></div>
+    <p class="import-warning" data-i18n="import.warning"></p>
+    <p id="import-summary" role="status"></p>
+    <div class="dialog-actions"><button class="quiet close" data-i18n="dialog.close"></button><button id="import-select" class="primary" data-i18n="import.select"></button></div>
+  </dialog>
   <dialog id="credential" aria-labelledby="credential-title">
     <form id="secret-form" autocomplete="off">
       <div class="dialog-heading"><h2 id="credential-title" data-i18n="cred.title"></h2><button type="button" class="quiet close" data-i18n-aria="dialog.close" aria-label="">×</button></div>
@@ -197,7 +216,7 @@
     <progress id="update-progress" hidden max="100" data-i18n-aria="about.downloading"></progress>
     <div class="about-current">
       <span data-i18n="about.current"></span>
-      <strong id="about-version">v0.6.1</strong>
+      <strong id="about-version">v0.7.0</strong>
     </div>
     <ul class="current-notes">
       <li data-i18n="about.coverScope"></li>

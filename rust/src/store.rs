@@ -21,6 +21,15 @@ use serde_json::{json, Map, Value};
 use crate::crypto::{decrypt_joined, derive_file_key, encrypt_joined, new_master_key_b64};
 use crate::model::{parse_ref, SecretMeta};
 
+/// Borrow the plaintext only while planning or writing an import.
+#[derive(Clone, Copy)]
+pub struct PasswordImport<'a> {
+    pub platform: &'a str,
+    pub name: &'a str,
+    pub account: &'a str,
+    pub password: &'a str,
+}
+
 pub struct StoreLock {
     file: std::fs::File,
 }
@@ -496,6 +505,85 @@ impl Store {
 
     pub fn set_secret(&self, r: &str, value: &str) -> Result<()> {
         self.set_secret_with_meta(r, value, None, None)
+    }
+
+    /// Skip existing references and logins, including legacy accounts. Recheck
+    /// under the write lock so an intervening edit cannot be overwritten.
+    pub fn new_passwords<'a>(
+        &self,
+        rows: &[PasswordImport<'a>],
+    ) -> Result<Vec<PasswordImport<'a>>> {
+        use std::collections::HashSet;
+        let mut refs = HashSet::new();
+        let mut logins = HashSet::new();
+        for entry in self.list_secrets()? {
+            if entry.kind.eq_ignore_ascii_case("password")
+                || entry.kind.eq_ignore_ascii_case("account")
+            {
+                logins.insert((entry.platform.to_ascii_lowercase(), entry.account));
+            }
+            refs.insert((entry.platform, entry.name));
+        }
+        let mut pending = Vec::new();
+        for &row in rows {
+            anyhow::ensure!(
+                !row.platform.is_empty()
+                    && !row.platform.starts_with('_')
+                    && !row.platform.contains('/')
+                    && !row.name.is_empty()
+                    && !row.name.contains('/')
+                    && !row.password.is_empty(),
+                "无效的网站密码"
+            );
+            if refs.insert((row.platform.to_owned(), row.name.to_owned()))
+                && logins.insert((row.platform.to_ascii_lowercase(), row.account.to_owned()))
+            {
+                pending.push(row);
+            }
+        }
+        Ok(pending)
+    }
+
+    pub fn import_passwords(&self, rows: &[PasswordImport<'_>]) -> Result<usize> {
+        self.prepare_desktop_key()?;
+        let _lock = self.lock()?;
+        let mut meta = self.load_meta()?;
+        let pending = self.new_passwords(rows)?;
+        if pending.is_empty() {
+            return Ok(0);
+        }
+        let mut data = self.load()?;
+        let key = self.aes_key()?;
+        let now = crate::model::now_utc();
+        for row in &pending {
+            let node = data
+                .as_object_mut()
+                .context("库结构损坏")?
+                .entry(row.platform)
+                .or_insert_with(|| json!({}))
+                .as_object_mut()
+                .context("平台记录损坏")?;
+            node.entry("accounts").or_insert_with(|| json!({}));
+            let keys = node
+                .entry("keys")
+                .or_insert_with(|| json!({}))
+                .as_object_mut()
+                .context("凭据分组损坏")?;
+            anyhow::ensure!(!keys.contains_key(row.name), "密码记录已存在");
+            keys.insert(
+                row.name.into(),
+                Value::String(encrypt_joined(row.password, &key)?),
+            );
+            meta.insert(
+                format!("{}/{}", row.platform, row.name),
+                json!({
+                    "kind":"Password","account":row.account,"created_at":now,"updated_at":now
+                }),
+            );
+        }
+        self.save_meta(&meta)?;
+        self.save(&data)?;
+        Ok(pending.len())
     }
 
     pub fn set_secret_with_meta(

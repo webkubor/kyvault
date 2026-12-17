@@ -1,0 +1,14 @@
+#privacy { display: flex; flex: 1; min-height: 0; flex-direction: column; }
+#privacy[hidden] { display: none; }
+.privacy-tools { display: flex; gap: var(--s3); padding: 0 var(--s6) var(--s3); }
+#privacy-search { flex: 1; min-width: 0; }
+#privacy-results { overflow: auto; padding: 0 var(--s6) var(--s6); }
+#privacy-results h2 { font-size: var(--t-md); margin: var(--s5) 0 var(--s1); }
+#privacy-results h2:first-child { margin-top: var(--s2); }
+.privacy-line { display: flex; gap: var(--s3); align-items: center; justify-content: space-between; border-bottom: 1px solid var(--hairline); padding: var(--s2) 0; }
+.privacy-line > div { min-width: 0; overflow-wrap: anywhere; }
+.privacy-line strong { font-size: var(--t-base); font-weight: 550; }
+.privacy-line p, .privacy-info { color: var(--muted); font-size: var(--t-sm); line-height: 1.5; }
+.privacy-line button, .privacy-line .badge { flex-shrink: 0; }
+.privacy-info, .import-warning, #import-summary:not(:empty) { margin-top: var(--s4); }
+#password-import p { line-height: 1.6; }

@@ -6,6 +6,8 @@ mod ai_billing;
 mod commands;
 mod feedback;
 mod lookup;
+mod password_import;
+mod privacy;
 mod recent;
 mod repo_create;
 mod tray;
@@ -289,6 +291,9 @@ fn main() {
             workspace::workspace_delete,
             commands::touch_activity,
             commands::snapshot,
+            password_import::import_passwords,
+            privacy::privacy_snapshot,
+            privacy::open_privacy_settings,
             commands::capture_clipboard,
             commands::secret_candidate,
             commands::set_guard_clear,

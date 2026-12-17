@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { credentialTitle, matchesCredential } from '../ui/vault.js';
+import { credentialTitle, matchesCredential, searchCredentials } from '../ui/vault.js';
 
 const old = { reference: 'secret://alipay/alipay-app-private-key', platform: 'alipay' };
 assert.equal(credentialTitle(old, 'zh-CN'), '支付宝 · 应用私钥');
@@ -93,3 +93,27 @@ assert.equal(
   '已加密存入保险库：secret://custom/main (…1234)',
 );
 console.log('密钥粘贴反馈、原文对比提示与保存回执文案验证通过');
+
+const imported = { platform: 'shop.example', kind: 'Password', account: 'Work User',
+  name: 'chrome-0123456789abcdef', reference: 'secret://shop.example/chrome-0123456789abcdef' };
+const fromMac = { ...imported, platform: 'accounts.example', account: 'work@shop.example',
+  name: 'apple-0123456789abcdef', reference: 'secret://accounts.example/apple-0123456789abcdef' };
+const records = [fromMac, old, imported];
+assert.equal(credentialParts(imported, 'zh-CN').purpose, 'Chrome');
+assert.equal(accountOf(imported), 'Work User');
+assert.equal(credentialParts(fromMac, 'en').purpose, 'Apple Passwords');
+assert.deepEqual(searchCredentials(records, 'shop.example'), [imported, fromMac]);
+assert.deepEqual(searchCredentials(records, 'Work ＣＨＲＯＭＥ shop'), [imported]);
+assert.deepEqual(searchCredentials(records, '来源：apple WORK'), [fromMac]);
+assert.deepEqual(searchCredentials(records, 'source:ky'), [old]);
+assert.deepEqual(searchCredentials(records, '苹果密码 work'), [fromMac]);
+assert.deepEqual(searchCredentials(records, 'https://shop.example/login?next=test'), [imported]);
+assert.deepEqual(searchCredentials(records, 'https://shop.example.evil.example/login'), []);
+assert.deepEqual(searchCredentials(records, 'https://'), []);
+assert.deepEqual(searchCredentials(records, 'https://evil.example@shop.example'), []);
+assert.ok(matchesCredential({ ...imported, platform: 'constructor' }, 'constructor'));
+assert.deepEqual(searchCredentials(records, 'work user source:apple'), []);
+assert.deepEqual(searchCredentials(records, 'WORK@shop.example'), [fromMac]);
+assert.deepEqual(searchCredentials(records, 'work'), [fromMac, imported], 'equal ranks preserve input order');
+assert.equal(matchesCredential({ ...old, value: 'fixture-ignored' }, 'fixture-ignored'), false);
+console.log('导入来源、域名、账号、多词组合与搜索排序验证通过');

@@ -4,7 +4,7 @@
 
 import { normalizeLang, translate } from './i18n.js';
 import { credentialSymbol, platformMark } from './platform-icon.js';
-import { credentialParts, credentialTitle, matchesCredential, platformKey } from './vault.js';
+import { credentialParts, credentialTitle, searchCredentials, platformKey } from './vault.js';
 
 const $ = selector => document.querySelector(selector);
 const core = () => globalThis.__TAURI__?.core;
@@ -92,7 +92,7 @@ function render() {
     options.push(entry);
   };
   if (q) {
-    const hits = secrets.filter(entry => matchesCredential(entry, q)).slice(0, LIMIT);
+    const hits = searchCredentials(secrets, q).slice(0, LIMIT);
     if (hits.length) nodes.push(caption('lookup.matches'));
     hits.forEach(push);
   } else if (secrets.length) {

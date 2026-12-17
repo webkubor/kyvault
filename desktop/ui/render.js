@@ -7,7 +7,7 @@ import { state, $, $$, el, showEl, invoke, formatWhen, firstLine, setError, setS
 import { t } from './lang.js';
 
 import { credentialSymbol, platformMark } from './platform-icon.js';
-import { credentialParts, credentialTitle, groupByPlatform, matchesCredential, platformKey } from './vault.js';
+import { credentialParts, credentialTitle, groupByPlatform, searchCredentials, platformKey } from './vault.js';
 
 export const VIEW_META = {
   history: 'view.history',
@@ -137,7 +137,7 @@ function stashButton(entry, className) {
 function matched(entries) {
   const q = state.filter.trim().toLowerCase();
   if (!q) return entries;
-  if (isSecretView()) return entries.filter(entry => matchesCredential(entry, q));
+  if (isSecretView()) return searchCredentials(entries, q);
   return entries.filter((e) => {
     const title = entryTitle(e);
     const subtitle = entrySubtitle(e);
@@ -280,7 +280,7 @@ function renderVault(list, entries) {
   const q = state.filter.trim();
   const rows = [];
   if (q) {
-    const hits = entries.filter(entry => matchesCredential(entry, q));
+    const hits = searchCredentials(entries, q);
     if (!hits.length) {
       list.replaceChildren();
       $('#empty-title').textContent = t('empty.nomatch.title');
@@ -420,6 +420,8 @@ export function setView(view) {
   const workspace = view === 'private';
   showEl($('#home'), view === 'home');
   showEl($('#ai-billing'), view === 'ai-billing');
+  showEl($('#privacy'), view === 'privacy');
+  showEl($('#import-open'), view === 'vault');
   showEl($('#agents'), view === 'agents');
   showEl($('#account'), view === 'account');
   showEl($('#toolbar'), view !== 'home');

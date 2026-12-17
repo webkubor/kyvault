@@ -15,6 +15,7 @@ const workspaceViews = new Set(['private']);
 const { openWorkspace, closeWorkspace, canLeaveWorkspace, workspaceHasPendingWork } = await import('./workspace.js');
 const { renderHome, clearHome } = await import('./home.js');
 const { renderAiBilling, clearAiBilling } = await import('./ai-billing.js');
+const { initPrivacy, showPrivacy, clearPrivacy } = await import('./privacy.js');
 const { renderAgents, clearAgents } = await import('./agents.js');
 const { renderAccount, clearAccount } = await import('./account.js');
 const { installControls } = await import('./controls.js');
@@ -512,7 +513,9 @@ async function navigate(view) {
   clearAccount();
   clearAiBilling();
   clearHome();
+  clearPrivacy();
   setView(view);
+  if (view === 'privacy') showPrivacy();
   if (view === 'home') renderHome(state.snapshot);
   if (view === 'ai-billing') renderAiBilling(false);
   if (view === 'agents') renderAgents();
@@ -701,6 +704,7 @@ $('#language').addEventListener('change', (e) => {
 
 onLanguageChanged(() => {
   relocalizeDynamic();
+  if (state.view === 'privacy') showPrivacy();
   paintUpdate();
   if ($('#credential').open) updateCredentialHint();
   $('#collapse-toolbar').setAttribute(
@@ -713,7 +717,7 @@ document.addEventListener('keydown', (e) => {
   if (isComposing(e)) return;
   if (e.key.toLowerCase() === 'f' && e.metaKey !== e.ctrlKey && !e.shiftKey && !e.altKey
       && !e.defaultPrevented && !state.locked && !document.querySelector('dialog[open]')) {
-    const input = workspaceViews.has(state.view) ? $('#workspace input[type=search]') : $('#search');
+    const input = state.view === 'privacy' ? $('#privacy-search') : workspaceViews.has(state.view) ? $('#workspace input[type=search]') : $('#search');
     if (input && !input.matches(':disabled, [readonly]') && !input.closest('[hidden], [inert]')
         && input.getClientRects().length && getComputedStyle(input).visibility === 'visible') {
       input.focus();
@@ -736,6 +740,7 @@ if (readPref('ky.toolbarCollapsed', '0') === '1') {
   $('main').classList.add('collapsed');
   $('#collapse-toolbar').setAttribute('aria-expanded', 'false');
 }
+initPrivacy(refresh);
 setView('vault');
 
 if (desktop) {
@@ -787,7 +792,7 @@ if (desktop) {
   initCommandPalette({
     isLocked: () => state.locked,
     getActions: () => {
-      const navActions = $$('.nav-item[data-view]').map((btn) => ({
+      const navActions = $$('.nav-item[data-view]:not([hidden])').map((btn) => ({
         label: btn.textContent.trim() || btn.dataset.view,
         group: '导航',
         keywords: btn.dataset.view,
@@ -812,7 +817,7 @@ if (desktop) {
       return [
         ...navActions,
         { label: $('#add')?.textContent.trim() || '新建', group: '操作', shortcut: '⌘N', run: () => $('#add')?.click() },
-        { label: '搜索当前列表', group: '操作', shortcut: '⌘F', run: () => (workspaceViews.has(state.view) ? $('#workspace input[type=search]') : $('#search'))?.focus() },
+        { label: '搜索当前列表', group: '操作', shortcut: '⌘F', run: () => (state.view === 'privacy' ? $('#privacy-search') : workspaceViews.has(state.view) ? $('#workspace input[type=search]') : $('#search'))?.focus() },
         { label: $('#about')?.textContent.trim() || '关于 / 检查更新', group: '操作', run: () => $('#about')?.click() },
         ...themeActions,
       ];

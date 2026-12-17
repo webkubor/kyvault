@@ -26,6 +26,7 @@ const platforms = {
   blog: ['博客', 'Blog'], music: ['音乐', 'Music'], crates: ['crates.io', 'crates.io', 'rust'],
   'accounts-legacy': ['旧账号', 'Legacy accounts'], 'legacy-d1-accounts': ['旧账号（D1）', 'Legacy accounts (D1)'],
 };
+Object.setPrototypeOf(platforms, null);
 const sameAs = new Map([
   ['twitter', 'x'], ['tencentcloud', 'tencent-cloud'], ['qcloud', 'tencent-cloud'], ['alibabacloud', 'aliyun'],
   ['banking', 'bank'], ['银行', 'bank'], ['mail', 'email'], ['kimi', 'moonshot'],
@@ -76,12 +77,18 @@ export function kindLabel(kind, lang) {
   return hit ? hit[lang === 'en' ? 2 : 1] : value;
 }
 
+// Imported names encode the source and a digest, never a display label.
+function importSource(entry) {
+  return entry.kind === 'Password' && /^(chrome|apple)-[0-9a-f]{16}$/.exec(entry.name)?.[1];
+}
+
 const emailPattern = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
 const handlePattern = /(?:^|[\s(（])(@[A-Za-z0-9_]{2,})/;
 
 // Login identity found in the stored account/notes text (email or @handle).
 export function accountOf(entry) {
   const text = String(entry.account || '');
+  if (importSource(entry)) return text;
   return text.match(emailPattern)?.[0] || text.match(handlePattern)?.[1] || '';
 }
 
@@ -98,6 +105,9 @@ function brandOf(entry) {
 }
 
 export function purposeOf(entry, lang) {
+  const source = importSource(entry);
+  if (source === 'chrome') return 'Chrome';
+  if (source === 'apple') return lang === 'en' ? 'Apple Passwords' : 'Apple 密码';
   const english = lang === 'en';
   const brand = brandOf(entry);
   const raw = entry.name || String(entry.reference || '').split('/').slice(3).join('/');
@@ -152,16 +162,70 @@ export function credentialTitle(entry, lang) {
   return describe(entry, lang === 'en');
 }
 
-function searchText(entry) {
+// Snapshots replace metadata objects on refresh. Weak keys let the search
+// index go with the snapshot when the vault locks or the lookup closes.
+const indexes = new WeakMap();
+const normalize = text => String(text || '').normalize('NFKC').toLowerCase();
+
+function searchIndex(entry) {
+  if (indexes.has(entry)) return indexes.get(entry);
   const key = platformKey(entry);
-  return [entry.reference, entry.account, entry.kind, kindLabel(entry.kind, 'zh-CN'), kindLabel(entry.kind, 'en'),
-    ...(entry.aliases || []), ...(platforms[key] || []), ...(platforms[brandOf(entry)] || []),
-    describe(entry, false), describe(entry, true)].join(' ').toLowerCase();
+  const source = importSource(entry) || 'ky';
+  const primary = [entry.platform, accountOf(entry), entry.account, entry.reference, ...(entry.aliases || [])]
+    .filter(Boolean).map(normalize);
+  const labels = [entry.kind, kindLabel(entry.kind, 'zh-CN'), kindLabel(entry.kind, 'en'),
+    ...(platforms[key] || []), ...(platforms[brandOf(entry)] || []),
+    describe(entry, false), describe(entry, true),
+    source === 'apple' ? '苹果密码 icloud 钥匙串' : source === 'chrome' ? '谷歌密码 google chrome' : ''];
+  const index = { source, host: normalize(entry.platform), primary, labels: normalize(labels.join(' ')) };
+  indexes.set(entry, index);
+  return index;
+}
+
+function searchTerms(query) {
+  return normalize(query).trim().split(/\s+/).filter(Boolean).map(word => {
+    const source = /^(?:source|来源):(.+)$/.exec(word);
+    if (source) return { source: source[1] };
+    // A pasted URL must not match a different site's email or a lookalike domain.
+    if (/^https?:\/\//.test(word)) {
+      try {
+        const url = new URL(word);
+        return { host: url.username || url.password ? '' : url.host };
+      } catch { return { host: '' }; }
+    }
+    return { word };
+  });
+}
+
+function relevance(entry, terms) {
+  const index = searchIndex(entry);
+  let score = 0;
+  for (const { source, host, word } of terms) {
+    if (source) {
+      if (source !== index.source) return -1;
+    } else if (host !== undefined) {
+      if (!host || index.host !== host) return -1;
+    } else if (word === index.host) score += 6;
+    else if (index.primary.includes(word)) score += 5;
+    else if (index.primary.some(field => field.startsWith(word))) score += 3;
+    else if (index.primary.some(field => field.includes(word))) score += 2;
+    else if (index.labels.includes(word)) score += 1;
+    else return -1;
+  }
+  return score;
 }
 
 export function matchesCredential(entry, query) {
-  const fields = searchText(entry);
-  return query.toLowerCase().trim().split(/\s+/).every(word => fields.includes(word));
+  return relevance(entry, searchTerms(query)) >= 0;
+}
+
+export function searchCredentials(entries, query) {
+  const terms = searchTerms(query);
+  if (!terms.length) return entries;
+  return entries.map(entry => ({ entry, score: relevance(entry, terms) }))
+    .filter(hit => hit.score >= 0)
+    .sort((a, b) => b.score - a.score)
+    .map(hit => hit.entry);
 }
 
 // Platforms with their entries, busiest first.
