@@ -879,21 +879,28 @@ if (desktop) {
     const submitBtn = $('#pf-submit');
     if (submitBtn) submitBtn.disabled = true;
     if (pfStatus) { pfStatus.hidden = false; pfStatus.textContent = '正在提交...'; }
+    const traceId = `KY-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+    const envNote = [
+      `Trace ID: ${traceId}`,
+      `环境: ${navigator.platform || 'unknown'} / ${navigator.language || ''}`,
+      `窗口: ${window.innerWidth}x${window.innerHeight}`,
+    ].join('\n');
     try {
+      const rawTitle = $('#pf-title')?.value || '';
       const res = await invoke('submit_product_feedback', {
         kind: $('#pf-kind')?.value || 'request',
-        title: $('#pf-title')?.value || '',
-        body: $('#pf-body')?.value || '',
+        title: `[${traceId}] ${rawTitle}`,
+        body: `${$('#pf-body')?.value || ''}\n\n--- 环境诊断 ---\n${envNote}`,
         contact: $('#pf-contact')?.value || null,
       });
       const seq = res?.item?.seq;
       const receipt = res?.receipt_token;
       if (seq && receipt) {
         const saved = JSON.parse(localStorage.getItem('ky_product_feedback_receipts') || '[]');
-        saved.unshift({ seq, receipt_token: receipt, title: $('#pf-title')?.value || '', createdAt: new Date().toISOString() });
+        saved.unshift({ seq, receipt_token: receipt, title: rawTitle, createdAt: new Date().toISOString() });
         localStorage.setItem('ky_product_feedback_receipts', JSON.stringify(saved.slice(0, 20)));
       }
-      if (pfStatus) pfStatus.textContent = seq ? `已提交（单号 #${seq}），感谢反馈！` : '已提交，感谢反馈！';
+      if (pfStatus) pfStatus.textContent = seq ? `已提交（${traceId} · 单号 #${seq}），感谢反馈！` : `已提交（${traceId}），感谢反馈！`;
       pfForm.reset();
     } catch (err) {
       if (pfStatus) pfStatus.textContent = `提交失败：${String(err)}`;
