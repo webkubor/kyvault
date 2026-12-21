@@ -1770,7 +1770,7 @@ fn run() -> Result<()> {
                 audit_log(&who, "sync", "gitlab", "ok", "file");
             }
             GitLabCmd::Auth => {
-                println!("🦊 GitLab 凭证探测（只读，不发网络请求）");
+                println!("🦊 GitLab 凭证探测（只读，不发网络请求，不打印 token）");
                 println!(
                     "  - glab 已安装：{}",
                     if kyvault::glab::installed() {
@@ -1786,25 +1786,54 @@ fn run() -> Result<()> {
                         if p.exists() { "存在" } else { "不存在" }
                     );
                 }
-                match kyvault::glab::resolve(None) {
-                    Some(c) => {
-                        let t = &c.token;
-                        let shown = if t.len() > 10 {
-                            format!("{}…{}（{} 字符）", &t[..6], &t[t.len() - 4..], t.len())
-                        } else {
-                            "…".to_string()
-                        };
+                let has_env_token = std::env::var("KY_GITLAB_TOKEN")
+                    .map(|v| !v.trim().is_empty())
+                    .unwrap_or(false);
+                if has_env_token {
+                    println!("  - KY_GITLAB_TOKEN：已设置（内容不显示，优先级最高）");
+                }
+                let hosts = kyvault::glab::hosts_in_config();
+                if !hosts.is_empty() {
+                    println!("  - glab 配置里带 token 的 host：{}", hosts.join("、"));
+                }
+                // 凭证要跟存储库远端对齐，而不是 glab 配置里碰巧排第一个的 host
+                let store_host = Store::default_location()
+                    .ok()
+                    .and_then(|s| GitLabRepo::new(&s).remote_host());
+                match (
+                    store_host.as_deref(),
+                    kyvault::glab::resolve(store_host.as_deref()),
+                ) {
+                    (Some(rh), Some(c)) => {
+                        println!("  - 存储库远端 host：{rh}");
                         println!("  - 将使用：{}（来源 {}）", c.host, c.source);
-                        println!("  - token：{shown}");
-                        println!(
-                            "\n  当前优先级：KY_GITLAB_TOKEN → glab 配置文件 → glab auth status"
-                        );
+                        if c.host != rh {
+                            println!(
+                                "    ⚠️ 凭证 host（{}）与远端（{rh}）不一致，push/pull 会用错账号",
+                                c.host
+                            );
+                        }
                     }
-                    None => {
+                    (None, Some(c)) => {
+                        println!(
+                            "  - 将使用：{}（来源 {}；未找到存储库远端，按默认顺序选取）",
+                            c.host, c.source
+                        );
+                        if hosts.len() > 1 {
+                            println!("    ⚠️ 本机有多个 GitLab host，选第一个不一定是对的");
+                        }
+                    }
+                    (Some(rh), None) => {
+                        println!("  - 存储库远端 host：{rh}");
+                        println!("  - 远端 {rh} 没找到凭证（glab 配置与 CLI 里都没有该 host 的登录态）。");
+                        println!("    修法：glab auth login --hostname {rh}，或 export KY_GITLAB_TOKEN=glpat-…");
+                    }
+                    (None, None) => {
                         println!("  - 没找到任何 GitLab 凭证。");
                         println!("    修法：glab auth login，或 export KY_GITLAB_TOKEN=glpat-…");
                     }
                 }
+                println!("\n  当前优先级：KY_GITLAB_TOKEN → glab 配置文件 → glab auth status");
             }
             GitLabCmd::Setup { repo_url, dir } => {
                 GitLabRepo::setup(&repo_url, dir.as_deref())?;

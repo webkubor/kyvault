@@ -74,6 +74,67 @@ pub fn token_from_config(host: Option<&str>) -> Option<(String, String)> {
     parse_config(&text, host)
 }
 
+/// 配置文件里所有带 token 的 host（保持文件顺序）。
+///
+/// `gitlab auth` 是诊断命令：多实例机器上「第一个」不代表「对的那个」，
+/// 候选全列出来，选哪个交给存储库的远端地址去对。
+pub fn hosts_in_config() -> Vec<String> {
+    let Some(path) = config_path() else {
+        return Vec::new();
+    };
+    let Ok(text) = std::fs::read_to_string(path) else {
+        return Vec::new();
+    };
+    parse_hosts(&text)
+}
+
+/// 纯函数版，便于单测。
+pub fn parse_hosts(text: &str) -> Vec<String> {
+    let mut hosts: Vec<String> = Vec::new();
+    // 复用 parse_config 的扫描规则（缩进层级、hosts: 段边界），只是收集目标不同
+    let mut in_hosts = false;
+    let mut hosts_indent: Option<usize> = None;
+    let mut current: Option<String> = None;
+
+    for raw in text.lines() {
+        let line = raw.trim_end();
+        if line.trim().is_empty() || line.trim_start().starts_with('#') {
+            continue;
+        }
+        let indent = line.len() - line.trim_start().len();
+        let body = line.trim();
+
+        if body == "hosts:" {
+            in_hosts = true;
+            hosts_indent = Some(indent);
+            continue;
+        }
+        if !in_hosts {
+            continue;
+        }
+        if let Some(hi) = hosts_indent {
+            if indent <= hi {
+                break;
+            }
+        }
+        if body.ends_with(':') && !body.contains(": ") {
+            current = Some(body.trim_end_matches(':').trim().to_string());
+            continue;
+        }
+        if let Some((tok, v)) = body.split_once(':') {
+            if tok.trim() == "token" && !v.trim().trim_matches(['"', '\'']).is_empty() {
+                if let Some(name) = &current {
+                    // 同一 host 理论上只出现一次；去重防的是格式怪异的重复段
+                    if hosts.last().map(|s| s.as_str()) != Some(name.as_str()) {
+                        hosts.push(name.clone());
+                    }
+                }
+            }
+        }
+    }
+    hosts
+}
+
 /// 纯函数版，便于单测。
 pub fn parse_config(text: &str, want_host: Option<&str>) -> Option<(String, String)> {
     let mut in_hosts = false;
@@ -473,6 +534,22 @@ editor: vim
             ),
             Some(("a.com".into(), "glpat-x".into()))
         );
+    }
+
+    #[test]
+    fn parse_hosts_lists_token_hosts_in_order_and_skips_empty() {
+        assert_eq!(
+            parse_hosts(CONFIG),
+            vec!["gitlab.com".to_string(), "gitlab.example.com".to_string()]
+        );
+        // 有 host 头但没有 token 行的，不算可用凭证，不列入
+        assert_eq!(
+            parse_hosts(
+                "hosts:\n    empty.com:\n        user: x\n    b.com:\n        token: glpat-y\n"
+            ),
+            vec!["b.com".to_string()]
+        );
+        assert!(parse_hosts("").is_empty());
     }
 
     #[test]

@@ -32,6 +32,29 @@ impl<'a> GitLabRepo<'a> {
         self.root().join(".git").exists()
     }
 
+    /// origin 远端的 host（吃掉 `git@`、scheme、端口和路径）。
+    ///
+    /// `gitlab auth` 靠它对齐「该用哪个实例的凭证」——按远端选，而不是
+    /// glab 配置文件里碰巧排第一个的 host。非 Git 仓库或读不到远端时 None。
+    pub fn remote_host(&self) -> Option<String> {
+        if !self.is_git_repo() {
+            return None;
+        }
+        let url = self.run_git(&["remote", "get-url", "origin"]).ok()?;
+        let rest = url
+            .trim()
+            .trim_start_matches("https://")
+            .trim_start_matches("http://")
+            .trim_start_matches("ssh://git@")
+            .trim_start_matches("git@");
+        let host = rest.split(&[':', '/'][..]).next()?.trim();
+        if host.is_empty() {
+            None
+        } else {
+            Some(host.to_string())
+        }
+    }
+
     fn run_git(&self, args: &[&str]) -> Result<String> {
         let output = Command::new("git")
             .args(args)
