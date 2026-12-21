@@ -577,6 +577,16 @@ fn copy(text: String) -> Result<()> {
 #[tauri::command]
 pub fn copy_entry(id: u64, state: State<DesktopState>) -> Result<()> {
     let mut session = active(&state)?;
+    copy_history_item(id, &state, &mut session)
+}
+
+// The tray remains usable under the workspace cover without dismissing it.
+pub(super) fn copy_from_tray(id: u64, state: &DesktopState) -> Result<()> {
+    let mut session = state.session.lock().map_err(|_| "会话不可用，请重启 Ky")?;
+    copy_history_item(id, state, &mut session)
+}
+
+fn copy_history_item(id: u64, state: &DesktopState, session: &mut Session) -> Result<()> {
     let entry = state
         .history
         .list()

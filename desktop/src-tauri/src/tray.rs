@@ -1,9 +1,8 @@
-//! Menu-bar (tray) menu: password lookup first, recent credentials by title,
-//! clipboard history in a submenu. Never shows a secret value.
+//! Direct clipboard and credential actions. Sensitive previews never contain values.
 
 use std::sync::Mutex;
 use tauri::{
-    menu::{Menu, MenuItem, PredefinedMenuItem, Submenu},
+    menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::TrayIcon,
     AppHandle, Emitter, Manager,
 };
@@ -41,7 +40,7 @@ fn label_of(text: &str) -> String {
 /// A planned menu row, resolved before any native object is created.
 ///
 /// Keeping the decision pure makes the menu-bar content (lookup first, recent
-/// credentials, demoted clipboard history) verifiable without a live UI session.
+/// clipboard items, and credentials) verifiable without a live UI session.
 #[derive(Debug, PartialEq, Eq)]
 pub enum PlanItem {
     Action {
@@ -65,10 +64,6 @@ pub enum PlanItem {
         id: String,
         label: String,
     },
-    Submenu {
-        label: String,
-        items: Vec<PlanItem>,
-    },
 }
 
 /// Recently used credentials shown in the menu (titles only, never values).
@@ -89,6 +84,29 @@ pub fn plan(
         label: pick("查找密码…", "Find a Password…"),
         accelerator: crate::lookup::SHORTCUT.into(),
     }];
+    items.push(PlanItem::Separator);
+    if entries.is_empty() {
+        items.push(PlanItem::Header {
+            label: if monitoring {
+                pick("暂无复制记录", "No Recent Copies")
+            } else {
+                pick("剪贴板记录已暂停", "Clipboard Capture Paused")
+            },
+        });
+    } else {
+        items.push(PlanItem::Header {
+            label: pick("最近复制 · 点击复制", "Recent Copies · Click to Copy"),
+        });
+        items.extend(
+            entries
+                .iter()
+                .take(MENU_RECENT_MAX)
+                .map(|(id, text)| PlanItem::Recent {
+                    id: format!("recent:{id}"),
+                    label: label_of(text),
+                }),
+        );
+    }
     if !credentials.is_empty() {
         items.push(PlanItem::Separator);
         items.push(PlanItem::Header {
@@ -110,23 +128,7 @@ pub fn plan(
         label: pick("打开 Ky", "Open Ky"),
     });
 
-    // Clipboard history is a glance-occasionally tool: keep it one level down.
-    // Labels carry the redacted summary only.
-    let mut history: Vec<PlanItem> = entries
-        .iter()
-        .take(MENU_RECENT_MAX)
-        .map(|(id, text)| PlanItem::Recent {
-            id: format!("recent:{id}"),
-            label: label_of(text),
-        })
-        .collect();
-    if history.is_empty() {
-        history.push(PlanItem::Header {
-            label: pick("暂无记录", "Nothing yet"),
-        });
-    }
-    history.push(PlanItem::Separator);
-    history.push(PlanItem::Action {
+    items.push(PlanItem::Action {
         id: "toggle-monitor".into(),
         label: if monitoring {
             pick("停止记录剪贴板", "Stop Capturing Clipboard")
@@ -134,11 +136,6 @@ pub fn plan(
             pick("记录剪贴板", "Capture Clipboard")
         },
     });
-    items.push(PlanItem::Submenu {
-        label: pick("最近复制", "Recent Copies"),
-        items: history,
-    });
-
     items.push(PlanItem::Separator);
     items.push(PlanItem::Action {
         id: "lock".into(),
@@ -151,11 +148,21 @@ pub fn plan(
     items
 }
 
-fn copy_text(app: &AppHandle, text: &str) {
-    let _ = arboard::Clipboard::new().and_then(|mut c| c.set_text(text.to_string()));
-    // Copying a redacted history entry is public-facing local text, never a
-    // secret, so no auto-clear timer is attached here.
-    let _ = app;
+fn preview(entry: kyvault::desktop::HistoryEntry, zh: bool) -> (u64, String) {
+    let label = if let Some(image) = entry.image {
+        let name = if zh { "图片" } else { "Image" };
+        format!("{name} · {} × {}", image.width, image.height)
+    } else if entry.redacted || kyvault::secret_guard::detect(&entry.text).is_some() {
+        if zh {
+            "敏感内容"
+        } else {
+            "Sensitive Content"
+        }
+        .into()
+    } else {
+        entry.text
+    };
+    (entry.id, label)
 }
 
 fn prefs(app: &AppHandle) -> commands::Prefs {
@@ -229,12 +236,6 @@ fn native(app: &AppHandle, plan: &[PlanItem]) -> Result<Vec<Item>> {
                 None::<&str>,
             )?),
             PlanItem::Separator => Box::new(PredefinedMenuItem::separator(app)?),
-            PlanItem::Submenu { label, items } => {
-                let children = native(app, items)?;
-                let refs: Vec<&dyn tauri::menu::IsMenuItem<tauri::Wry>> =
-                    children.iter().map(|b| b.as_ref()).collect();
-                Box::new(Submenu::with_items(app, label.as_str(), true, &refs)?)
-            }
         });
     }
     Ok(out)
@@ -251,15 +252,8 @@ fn refresh_now(app: &AppHandle) -> Result<()> {
         .list()
         .unwrap_or_default()
         .into_iter()
-        // 菜单栏只显示打码摘要：敏感条目的原文绝不进菜单栏。
-        .map(|e| {
-            let label = if e.redacted {
-                kyvault::desktop::redact(&e.text)
-            } else {
-                e.text
-            };
-            (e.id, label)
-        })
+        .take(MENU_RECENT_MAX)
+        .map(|entry| preview(entry, zh))
         .collect();
     let credentials = recent_credentials(&state, zh);
     let plan = plan(monitoring, zh, &entries, &credentials);
@@ -321,20 +315,15 @@ pub fn on_menu_event(app: &AppHandle, id: &str) {
             if let Some(reference) = id.strip_prefix("cred:") {
                 copy_credential(app, reference);
             } else if let Some(rest) = id.strip_prefix("recent:") {
-                let text = {
-                    let state = app.state::<DesktopState>();
-                    let _guard = state.session.lock();
-                    let id: u64 = rest.parse().unwrap_or(0);
-                    state
-                        .history
-                        .list()
-                        .unwrap_or_default()
-                        .into_iter()
-                        .find(|e| e.id == id)
-                        .map(|e| e.text)
-                };
-                if let Some(text) = text {
-                    copy_text(app, &text);
+                if let Ok(id) = rest.parse::<u64>() {
+                    if let Err(message) = commands::copy_from_tray(id, &app.state::<DesktopState>())
+                    {
+                        let _ = refresh(app);
+                        let _ = rfd::MessageDialog::new()
+                            .set_title("Ky")
+                            .set_description(message)
+                            .show();
+                    }
                 }
             }
         }
@@ -381,10 +370,6 @@ mod tests {
                 | PlanItem::Header { label }
                 | PlanItem::Recent { label, .. }
                 | PlanItem::Credential { label, .. } => out.push(label.clone()),
-                PlanItem::Submenu { label, items } => {
-                    out.push(format!("{label} >"));
-                    out.extend(labels(items).into_iter().map(|l| format!("  {l}")));
-                }
                 PlanItem::Separator => out.push("---".into()),
             }
         }
@@ -392,7 +377,7 @@ mod tests {
     }
 
     #[test]
-    fn plan_leads_with_lookup_then_credentials_then_history_submenu() {
+    fn plan_shows_direct_copy_before_credentials() {
         let creds = vec![(
             "secret://alipay/password".to_string(),
             "支付宝 · 登录密码".to_string(),
@@ -403,14 +388,14 @@ mod tests {
             vec![
                 "查找密码…",
                 "---",
+                "最近复制 · 点击复制",
+                "菜单栏测试",
+                "---",
                 "最近使用的密码",
                 "支付宝 · 登录密码",
                 "---",
                 "打开 Ky",
-                "最近复制 >",
-                "  菜单栏测试",
-                "  ---",
-                "  停止记录剪贴板",
+                "停止记录剪贴板",
                 "---",
                 "隐藏敏感内容",
                 "退出 Ky",
@@ -434,15 +419,39 @@ mod tests {
             vec![
                 "Find a Password…",
                 "---",
+                "Clipboard Capture Paused",
+                "---",
                 "Open Ky",
-                "Recent Copies >",
-                "  Nothing yet",
-                "  ---",
-                "  Capture Clipboard",
+                "Capture Clipboard",
                 "---",
                 "Hide Sensitive Content",
                 "Quit Ky",
             ]
+        );
+    }
+
+    #[test]
+    fn image_and_sensitive_previews_do_not_show_original_text() {
+        let mut entry = kyvault::desktop::HistoryEntry {
+            id: 12,
+            created_at: 0,
+            text: "fixture".into(),
+            redacted: true,
+            name: None,
+            version: None,
+            source: None,
+            image: None,
+        };
+        assert_eq!(super::preview(entry.clone(), true), (12, "敏感内容".into()));
+        entry.redacted = false;
+        entry.image = Some(kyvault::desktop::ImageMeta {
+            width: 640,
+            height: 480,
+            png_len: 100,
+        });
+        assert_eq!(
+            super::preview(entry, false),
+            (12, "Image · 640 × 480".into())
         );
     }
 
@@ -463,12 +472,10 @@ mod tests {
             .map(|i| (format!("secret://demo/{i}"), format!("Demo {i}")))
             .collect();
         let items = plan(true, true, &entries, &creds);
-        let Some(PlanItem::Submenu { items: history, .. }) =
-            items.iter().find(|i| matches!(i, PlanItem::Submenu { .. }))
-        else {
-            panic!("history submenu missing");
-        };
-        let recent = history
+        assert!(
+            matches!(&items[3], PlanItem::Recent { id, label } if id == "recent:0" && label == "item 0")
+        );
+        let recent = items
             .iter()
             .filter(|i| matches!(i, PlanItem::Recent { .. }))
             .count();
