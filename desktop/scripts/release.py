@@ -141,7 +141,7 @@ def sync(new, previous):
         run("git", "commit", "-m", f"同步 Ky {VERSION} 双端更新签名和下载入口", "--", MANIFEST, *DOCS)
     bridge("branch", "main")
     run("node", "build.mjs", cwd="site")
-    run("wrangler", "deploy", "--config", "./wrangler.toml", cwd="site")
+    run("cf", "deploy", cwd="site")
 
 
 def main():
