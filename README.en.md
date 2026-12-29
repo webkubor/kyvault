@@ -10,13 +10,24 @@ The Mac demo uses sample data. Select GitHub in the vault to find a credential, 
 
 | Platform | Version | Download |
 | --- | --- | --- |
-| macOS · Apple Silicon | Ky desktop 0.8.3 | [Download DMG](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_aarch64.dmg) |
+| macOS · Apple Silicon | Ky desktop 0.8.3 · not notarized by Apple | [Download DMG](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_aarch64.dmg) |
 | Windows x64 | Ky desktop 0.8.3 · preview without Windows publisher certificate | [Download EXE](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_windows_x64_preview.exe) · [SHA-256](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_windows_x64_preview.exe.sha256) |
 | macOS / Windows / Linux | Kyvault command line 2.8.6 | [CLI packages](https://github.com/webkubor/kyvault/releases/tag/v2.8.6) |
 
 The Windows preview passed [installation, window responsiveness and uninstall checks](https://github.com/webkubor/kyvault/actions/runs/50105781637) on a GitHub-hosted Windows runner. Mac system permissions and screenshot protection are platform-specific.
 
 Both desktop apps check for updates automatically. After confirmation, Ky verifies the update signature before installing and restarting. Windows may show “Unknown publisher” on first install.
+
+### First launch on macOS
+
+The current Mac installer is not notarized by Apple, so macOS Gatekeeper blocks the first launch after you drag `Ky.app` into **Applications** (do not disable macOS security settings):
+
+- If macOS says **Apple could not verify “Ky” is free of malware**: click **Done**, open **System Settings → Privacy & Security**, scroll to **Security**, click **Open Anyway**, and confirm with your password or Touch ID.
+- If macOS says **“Ky” is damaged and can’t be opened** (the current 0.8.3 DMG only has a linker ad-hoc signature, so Privacy & Security will not show **Open Anyway**): after moving `Ky.app` to **Applications**, clear the download quarantine flag for this app only in **Terminal**, then open Ky normally:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Ky.app
+```
 
 <p align="center">
   <a href="https://github.com/webkubor/kyvault/actions/workflows/test.yml"><img src="https://github.com/webkubor/kyvault/actions/workflows/test.yml/badge.svg?branch=main" alt="CLI tests"></a>

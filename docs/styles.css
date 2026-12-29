@@ -448,6 +448,43 @@ details p {
   margin-left: auto;
   font-size: 15px;
 }
+.mac-note {
+  margin: -6px 0 24px 48px;
+  padding: 14px 18px;
+  border-left: 3px solid var(--green);
+  background: #ffffff90;
+  border-radius: 0 12px 12px 0;
+  color: var(--dim);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.mac-note strong {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.mac-note ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.mac-note li + li {
+  margin-top: 6px;
+}
+.mac-note code {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #152420;
+  color: #bcf8dc;
+  font:
+    13px/1.5 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  word-break: break-all;
+}
 .shell {
   background: #152420;
   color: #bcf8dc;
@@ -625,6 +662,11 @@ dialog button:hover {
   }
   .row a {
     grid-area: 1/3;
+  }
+  .mac-note {
+    margin-left: 0;
+    padding: 12px 14px;
+    font-size: 13px;
   }
   .lower {
     padding-top: 64px;

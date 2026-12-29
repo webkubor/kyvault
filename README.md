@@ -10,13 +10,24 @@
 
 | 平台 | 版本 | 下载 |
 | --- | --- | --- |
-| macOS · Apple Silicon | Ky 桌面版 0.8.3 | [下载 DMG](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_aarch64.dmg) |
+| macOS · Apple Silicon | Ky 桌面版 0.8.3 · 未经 Apple 公证 | [下载 DMG](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_aarch64.dmg) |
 | Windows x64 | Ky 桌面测试版 0.8.3 · 无 Windows 发布者证书 | [下载 EXE](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_windows_x64_preview.exe) · [校验值](https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_windows_x64_preview.exe.sha256) |
 | macOS / Windows / Linux | Kyvault 命令行版 2.8.6 | [下载命令行工具](https://github.com/webkubor/kyvault/releases/tag/v2.8.6) |
 
 已在 GitHub 托管的 Windows 环境验证[安装、主窗口响应和卸载](https://github.com/webkubor/kyvault/actions/runs/50105781637)。Mac 系统权限管理和截图保护仅适用于 Mac。
 
 Mac 和 Windows 桌面版会自动检查更新。确认安装后，Ky 会验证更新包签名，再安装并重启。Windows 首次安装可能显示“未知发布者”。
+
+### macOS 首次打开说明
+
+当前 Mac 安装包未经 Apple 公证，把 `Ky.app` 拖进「应用程序」后首次打开会被 macOS Gatekeeper 拦住（不需要关闭系统安全设置）：
+
+- 如果提示「Apple 无法验证“Ky”是否包含恶意软件」：先点「完成」，再打开「系统设置 → 隐私与安全性」，滚到「安全性」区域点「仍要打开」，按提示输入密码或验证触控 ID 即可。
+- 如果提示「“Ky”已损坏，无法打开」（当前 0.8.3 安装包仅含链接器临时签名，系统不会在隐私与安全性里提供「仍要打开」）：确认 `Ky.app` 已拖进「应用程序」后，在「终端」只针对这个应用移除下载隔离标记，再正常打开：
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Ky.app
+```
 
 <p align="center">
   <a href="https://github.com/webkubor/kyvault/actions/workflows/test.yml"><img src="https://github.com/webkubor/kyvault/actions/workflows/test.yml/badge.svg?branch=main" alt="CLI tests"></a>
