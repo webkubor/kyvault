@@ -3,14 +3,25 @@
 use std::process::Command;
 use std::time::{Duration, Instant};
 
+// Must stay below analytics::TIMEOUT (800ms) so a broken opt-out that falls through
+// to network/DNS I/O still fails the timing gate. On macOS, cold start of a freshly
+// linked binary takes ~400-530ms (AMFI/XProtect scan), while warm runs take ~2-11ms
+// in both debug and release even under multi-core load; warming up once absorbs the
+// cold-start scan while keeping the 750ms opt-out regression limit intact.
+const OPT_OUT_LIMIT: Duration = Duration::from_millis(750);
+
 #[test]
 fn helper_respects_opt_out_and_network_policy_without_output() {
     // Warm up binary once so macOS first-launch dyld/XProtect scan does not skew opt-out timing.
-    let _ = Command::new(env!("CARGO_BIN_EXE_kyvault"))
+    let warmup = Command::new(env!("CARGO_BIN_EXE_kyvault"))
         .arg("--internal-usage-report")
         .env_clear()
         .env("KYVAULT_NO_TELEMETRY", "1")
-        .output();
+        .output()
+        .unwrap();
+    assert!(warmup.status.success(), "warmup");
+    assert!(warmup.stdout.is_empty(), "warmup");
+    assert!(warmup.stderr.is_empty(), "warmup");
     for (key, value) in [
         ("DO_NOT_TRACK", "1"),
         ("DNT", "true"),
@@ -29,10 +40,14 @@ fn helper_respects_opt_out_and_network_policy_without_output() {
             .env(key, value)
             .output()
             .unwrap();
+        let elapsed = start.elapsed();
         assert!(result.status.success(), "{key}");
         assert!(result.stdout.is_empty(), "{key}");
         assert!(result.stderr.is_empty(), "{key}");
-        assert!(start.elapsed() < Duration::from_millis(750), "{key}");
+        assert!(
+            elapsed < OPT_OUT_LIMIT,
+            "{key} took {elapsed:?} (limit {OPT_OUT_LIMIT:?})"
+        );
     }
 }
 
