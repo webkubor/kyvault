@@ -4,13 +4,48 @@ const screen = $(".screen");
 const preview = $(".screen img");
 const large = $("dialog");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
-const tips = [
-  "进入 GitHub 平台，区分个人令牌、部署密钥和恢复码。",
-  "复制到疑似密钥时，历史记录隐藏原文，未变化的剪贴板默认在 30 秒后清空。",
-  "把行程、草稿和图片一起存进加密笔记。",
-  "查看本机检测到的开发工具，逐项授予或撤销凭据访问。",
-  "在 Mac 上按 ⌘K，输入操作名称就可以跳转。",
-];
+const isEn = document.documentElement.lang.toLowerCase().startsWith("en");
+const assetPrefix = isEn ? "../assets/tour/" : "assets/tour/";
+const text = isEn
+  ? {
+      tips: [
+        "Open GitHub from the service list to separate personal tokens, deploy keys and recovery codes.",
+        "When you copy a likely secret, history masks the value and unchanged clipboards auto-clear after 30 seconds.",
+        "Keep itineraries, drafts and images together in encrypted local notes.",
+        "Review detected local coding tools and grant or revoke credential access per tool.",
+        "Press ⌘K on Mac and type an action name to jump straight to it.",
+      ],
+      pause: "Pause demo",
+      play: "Play demo",
+      alt: (label) => label + " screen using sample data",
+      zoom: (label) => "Zoom " + label + " demo",
+      detailOpen: "View GitHub group →",
+      detailBack: "← Back to services",
+      detailTitle: "GitHub credentials",
+      copyDefault: "Copy command",
+      copyDone: "Copied ✓",
+      copyFallback: "Copy manually",
+    }
+  : {
+      tips: [
+        "进入 GitHub 平台，区分个人令牌、部署密钥和恢复码。",
+        "复制到疑似密钥时，历史记录隐藏原文，未变化的剪贴板默认在 30 秒后清空。",
+        "把行程、草稿和图片一起存进加密笔记。",
+        "查看本机检测到的开发工具，逐项授予或撤销凭据访问。",
+        "在 Mac 上按 ⌘K，输入操作名称就可以跳转。",
+      ],
+      pause: "暂停演示",
+      play: "播放演示",
+      alt: (label) => label + "界面，使用模拟数据",
+      zoom: (label) => "放大" + label + "演示",
+      detailOpen: "查看 GitHub 分组 →",
+      detailBack: "← 返回平台列表",
+      detailTitle: "GitHub 凭据列表",
+      copyDefault: "复制命令",
+      copyDone: "已复制 ✓",
+      copyFallback: "请手动复制",
+    };
+const tips = text.tips;
 let current = 0;
 let running = !motion.matches;
 let elapsed = 0;
@@ -19,7 +54,7 @@ let visible = true;
 let last = performance.now();
 let selectedImage;
 function playState() {
-  $("#play").setAttribute("aria-label", running ? "暂停演示" : "播放演示");
+  $("#play").setAttribute("aria-label", running ? text.pause : text.play);
   $("#play path").setAttribute(
     "d",
     running ? "M9 6v12m6-12v12" : "M8 5v14l10-7Z",
@@ -38,10 +73,10 @@ function playState() {
 }
 function showImage(name, label) {
   selectedImage = name;
-  const src = "assets/tour/" + name + ".png";
+  const src = assetPrefix + name + ".png";
   preview.src = src;
-  preview.alt = label + "界面，使用模拟数据";
-  screen.setAttribute("aria-label", "放大" + label + "演示");
+  preview.alt = text.alt(label);
+  screen.setAttribute("aria-label", text.zoom(label));
   if (large.open) {
     $("dialog img").src = src;
     $("dialog img").alt = preview.alt;
@@ -117,7 +152,7 @@ new IntersectionObserver(([entry]) => {
   playState();
 }).observe(screen);
 const details = document.createElement("button");
-details.textContent = "查看 GitHub 分组 →";
+details.textContent = text.detailOpen;
 details.className = "detail";
 details.onclick = () => {
   if (selectedImage === "github") {
@@ -126,34 +161,36 @@ details.onclick = () => {
   }
   running = false;
   playState();
-  showImage("github", "GitHub 凭据列表");
-  details.textContent = "← 返回平台列表";
+  showImage("github", text.detailTitle);
+  details.textContent = text.detailBack;
 };
 $("#tip").after(details);
 const syncDetail = () => {
   details.hidden = current !== 0;
-  details.textContent = "查看 GitHub 分组 →";
+  details.textContent = text.detailOpen;
 };
 
 select(0, false);
 $("#copy").onclick = async () => {
   try {
     await navigator.clipboard.writeText($("code").textContent);
-    $("#copy").textContent = "已复制 ✓";
+    $("#copy").textContent = text.copyDone;
   } catch {
     const range = document.createRange();
     range.selectNodeContents($("code"));
     getSelection().removeAllRanges();
     getSelection().addRange(range);
-    $("#copy").textContent = "请手动复制";
+    $("#copy").textContent = text.copyFallback;
   }
-  setTimeout(() => ($("#copy").textContent = "复制命令"), 2200);
+  setTimeout(() => ($("#copy").textContent = text.copyDefault), 2200);
 };
 // Anonymous website counts; no URL, referrer, identity or credentials leave the page.
 (() => {
   if (
     location.origin !== "https://ky.webkubor.online" ||
-    location.pathname !== "/" ||
+    (location.pathname !== "/" &&
+      location.pathname !== "/en/" &&
+      location.pathname !== "/en") ||
     navigator.doNotTrack === "1" ||
     navigator.globalPrivacyControl === true
   )

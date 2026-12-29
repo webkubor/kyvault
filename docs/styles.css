@@ -96,6 +96,12 @@ footer {
 nav {
   border-bottom: 1px solid var(--line);
 }
+nav a {
+  white-space: nowrap;
+}
+.lang {
+  color: var(--dim);
+}
 .brand {
   gap: 10px;
   font-size: 28px;
@@ -678,7 +684,7 @@ dialog button:hover {
 @media (max-width: 620px) {
   nav,
   footer {
-    gap: 16px;
+    gap: 12px;
     font-size: 13px;
   }
   .brand {

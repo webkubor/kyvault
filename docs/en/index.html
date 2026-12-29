@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Ky Local Password Vault · macOS &amp; Windows | Kyvault</title>
+    <meta
+      name="description"
+      content="Manage passwords, API keys, clipboard history and private notes locally. Explore the Ky desktop app demo and download for macOS, Windows preview or Kyvault CLI."
+    />
+    <link rel="canonical" href="https://ky.webkubor.online/en/" />
+    <link rel="alternate" hreflang="zh-CN" href="https://ky.webkubor.online/" />
+    <link rel="alternate" hreflang="en" href="https://ky.webkubor.online/en/" />
+    <link rel="alternate" hreflang="x-default" href="https://ky.webkubor.online/" />
+    <meta property="og:title" content="Ky · Local Password Vault &amp; Clipboard Guard" />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:description"
+      content="An open-source desktop app for macOS and Windows. Click through real interface screens."
+    />
+    <meta property="og:url" content="https://ky.webkubor.online/en/" />
+    <meta
+      property="og:image"
+      content="https://ky.webkubor.online/assets/tour/vault.png"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#f6f8f4" />
+    <link rel="icon" href="../assets/ky-logo.png" />
+    <link rel="stylesheet" href="../styles.css" />
+    <script src="../tour.js" defer></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Ky",
+        "applicationCategory": "SecurityApplication",
+        "operatingSystem": "macOS, Windows",
+        "url": "https://ky.webkubor.online/en/",
+        "screenshot": "https://ky.webkubor.online/assets/tour/vault.png",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
+  </head>
+  <body>
+    <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <symbol id="mac" viewBox="0 0 24 24">
+          <path
+            fill="currentColor"
+            stroke="none"
+            d="M17.2 1c.2 2-1.6 4.6-4.5 4.7C12.5 3.3 14.7 1.2 17.2 1ZM21 16.8c-.5 1.4-2.2 5.7-4.8 5.7-1.4 0-2.1-.9-3.9-.9s-2.5.9-3.8.9c-2.6.1-5.6-5.3-5.6-9.6 0-4 2.5-6.6 5.7-6.6 1.6 0 3 1 4 1s2.7-1.2 4.5-1.1c.9 0 3.1.4 4.3 2.3-3.5 2-3.5 6.5-.4 8.3Z"
+          />
+        </symbol>
+        <symbol id="win" viewBox="0 0 24 24">
+          <path
+            stroke="none"
+            fill="currentColor"
+            d="M2 4.5 10.5 3.3V11H2zm10-1.4L22 1.7V11H12zM2 12.5h8.5v7.8L2 19.1zm10 0h10v9.6l-10-1.5z"
+          />
+        </symbol>
+        <symbol id="expand" viewBox="0 0 24 24">
+          <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" />
+        </symbol>
+        <symbol id="key" viewBox="0 0 24 24">
+          <path d="M14 14a6 6 0 1 0-4-4L3 17v4h4v-3h3z" />
+          <circle cx="16" cy="8" r="1" />
+        </symbol>
+        <symbol id="clip" viewBox="0 0 24 24">
+          <rect x="8" y="2" width="8" height="5" rx="2" />
+          <path
+            d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M8 12h8m-8 4h5"
+          />
+        </symbol>
+        <symbol id="note" viewBox="0 0 24 24">
+          <path
+            d="M15 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10l-6 6v-5a1 1 0 0 1 1-1h5M8 8h8m-8 4h5"
+          />
+        </symbol>
+        <symbol id="bot" viewBox="0 0 24 24">
+          <rect x="3" y="7" width="18" height="13" rx="4" />
+          <path d="M12 7V3H9M8 12v3m8-3v3M1 12v3m22-3v3" />
+        </symbol>
+        <symbol id="cmd" viewBox="0 0 24 24">
+          <path
+            d="M9 9H6a3 3 0 1 1 3-3v12a3 3 0 1 1-3-3h12a3 3 0 1 1-3 3V6a3 3 0 1 1 3 3Z"
+          />
+        </symbol>
+      </defs>
+    </svg>
+    <a href="#main" class="skip">Skip to content</a>
+    <header>
+      <nav class="wrap">
+        <a class="brand" href="#main"
+          ><img src="../assets/ky-logo.png" width="36" height="36" alt="" />Ky</a
+        >
+        <a href="#demo">Demo</a><a href="#install">Download</a
+        ><a href="#cli">CLI</a><a href="#faq">FAQ</a>
+        <a class="lang" href="../" lang="zh-CN" hreflang="zh-CN">中文</a>
+        <a class="source" href="https://github.com/webkubor/kyvault"
+          >GitHub ↗</a
+        >
+      </nav>
+    </header>
+    <main id="main">
+      <section class="wrap hero">
+        <div class="intro">
+          <a
+            class="version"
+            href="https://github.com/webkubor/kyvault/releases/tag/desktop-v0.8.3"
+            ><i></i> Ky 0.8.3 desktop <span>›</span></a
+          >
+          <h1>Passwords &amp; keys,<br /><em>kept local.</em></h1>
+          <p>
+            One desktop app for passwords, clipboard history and private notes.<br
+              class="wide"
+            />Encrypted locally. No Ky account required.
+          </p>
+          <div class="downloads">
+            <a
+              class="button solid"
+              id="mac-download"
+              href="https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_aarch64.dmg"
+              ><svg><use href="#mac" /></svg>Download for Mac</a
+            ><a class="button" href="#windows" id="win-download"
+              ><svg><use href="#win" /></svg>Windows preview</a
+            >
+          </div>
+          <a class="open" href="ky://open">Already installed? Open Ky ↗</a>
+        </div>
+        <div class="set" id="demo">
+          <div class="tv">
+            <button class="screen" aria-label="Zoom Vault demo">
+              <img
+                src="../assets/tour/vault.png"
+                alt="Vault grouped by service, using sample data"
+                width="2048"
+                height="1360"
+                fetchpriority="high"
+              />
+            </button>
+            <div class="console">
+              <div class="channel">
+                <i></i><span id="number">01</span><span id="now">Vault</span>
+              </div>
+              <div class="speaker"></div>
+              <button id="prev" aria-label="Previous screen">
+                <svg><path d="m14 6-6 6 6 6" /></svg>
+              </button>
+              <button id="play" aria-label="Pause demo">
+                <svg><path d="M9 6v12m6-12v12" /></svg>
+              </button>
+              <button id="next" aria-label="Next screen">
+                <svg><path d="m10 6 6 6-6 6" /></svg>
+              </button>
+              <button id="expand-view" aria-label="Zoom screen">
+                <svg><use href="#expand" /></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="features" class="wrap tour" aria-label="Interactive demo">
+        <div class="options">
+          <button data-id="vault" aria-pressed="true">
+            <svg><use href="#key" /></svg><b>Vault</b
+            ><small>Find logins &amp; keys by service</small>
+          </button>
+          <button data-id="history" aria-pressed="false">
+            <svg><use href="#clip" /></svg><b>Clipboard</b
+            ><small>Detect &amp; mask sensitive text</small>
+          </button>
+          <button data-id="private" aria-pressed="false">
+            <svg><use href="#note" /></svg><b>Private</b
+            ><small>Encrypted notes &amp; images</small>
+          </button>
+          <button data-id="agents" aria-pressed="false">
+            <svg><use href="#bot" /></svg><b>Agents</b
+            ><small>Review tools &amp; key grants</small>
+          </button>
+          <button data-id="palette" aria-pressed="false">
+            <svg><use href="#cmd" /></svg><b>Palette</b
+            ><small>Search actions &amp; jump fast</small>
+          </button>
+        </div>
+        <div class="caption">
+          <span id="tip"
+            >Open GitHub from the service list to separate personal tokens, deploy keys and recovery codes.</span
+          ><span>Mac app screens · sample data</span>
+        </div>
+      </section>
+      <section class="wrap lower" id="install">
+        <h2>Choose your platform</h2>
+        <div class="row">
+          <svg><use href="#mac" /></svg>
+          <h3>macOS</h3>
+          <p>
+            Apple Silicon · Desktop 0.8.3 · Not notarized by Apple<br />Open the
+            DMG and drag Ky into Applications. Follow the first-launch steps below if Gatekeeper blocks it.
+          </p>
+          <a
+            class="button"
+            href="https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_aarch64.dmg"
+            >Download DMG ↓</a
+          >
+        </div>
+        <div class="mac-note">
+          <strong>First launch on macOS (not notarized by Apple; do not disable system security settings)</strong>
+          <ul>
+            <li>
+              If macOS says “Apple could not verify ‘Ky’ is free of malware”: click Done, open System Settings →
+              Privacy &amp; Security → Security, click Open Anyway and confirm.
+            </li>
+            <li>
+              If macOS says “‘Ky’ is damaged and can’t be opened” (the current 0.8.3 DMG only has a linker ad-hoc signature): drag Ky.app to Applications, clear the download quarantine flag for this app only in Terminal, then open Ky: <code>xattr -dr com.apple.quarantine /Applications/Ky.app</code>
+            </li>
+          </ul>
+        </div>
+        <div class="row" id="windows">
+          <svg><use href="#win" /></svg>
+          <h3>Windows</h3>
+          <p>
+            x64 · Desktop preview 0.8.3<br />In-app updates are signed. Windows may show “Unknown publisher” on first install.
+          </p>
+          <a
+            class="button"
+            href="https://github.com/webkubor/kyvault/releases/download/desktop-v0.8.3/Ky_0.8.3_windows_x64_preview.exe"
+            >Download EXE ↓</a
+          >
+        </div>
+        <div class="row" id="cli">
+          <svg><path d="m4 6 6 6-6 6m8 0h8" /></svg>
+          <h3>Kyvault CLI</h3>
+          <p>
+            macOS, Windows, Linux · CLI 2.8.6<br />Inject secrets into chosen child processes by alias.
+          </p>
+          <a
+            class="button"
+            href="https://github.com/webkubor/kyvault/releases/tag/v2.8.6"
+            >Choose platform ↗</a
+          >
+        </div>
+        <div class="shell">
+          <code>cargo install kyvault</code><button id="copy">Copy command</button>
+        </div>
+        <p class="guide">
+          Have Rust installed? Run the command above in your terminal.<a
+            href="https://github.com/webkubor/kyvault/blob/main/docs/cli-guide.en.md"
+            >Read the CLI guide ↗</a
+          >
+        </p>
+      </section>
+      <section class="wrap lower" id="faq">
+        <h2>FAQ</h2>
+        <details>
+          <summary>Where are my passwords uploaded?</summary>
+          <p>
+            Everything stays encrypted on your machine by default. Only if you explicitly configure sync does Ky push the encrypted vault file to your chosen private GitHub or GitLab repository. Your master key and private notes stay local—back up the master key separately.
+          </p>
+        </details>
+        <details>
+          <summary>What happens when I copy an API key?</summary>
+          <p>
+            When Ky spots a likely secret, it masks the value in clipboard history and automatically clears the clipboard after 30 seconds if unchanged. You can turn off auto-clear in settings.
+          </p>
+        </details>
+        <details>
+          <summary>How do I take a screenshot to report a bug?</summary>
+          <p>
+            On Mac, hide sensitive values first, then press ⇧⌘S in Ky and confirm. System screenshots work for the next 60 seconds (screen recording and screen sharing can also see the window). Press it again to restore protection early.
+          </p>
+        </details>
+        <details>
+          <summary>How does the desktop app update?</summary>
+          <p>
+            Both Mac and Windows apps check for updates on launch, or manually from Changelog. After you confirm, Ky verifies the update package signature before installing and restarting. The CLI is released separately.
+          </p>
+        </details>
+      </section>
+    </main>
+    <footer class="wrap">
+      <a class="brand" href="#main"
+        ><img src="../assets/ky-logo.png" width="28" height="28" alt="" />Ky</a
+      ><a href="https://github.com/webkubor/kyvault/releases">Releases</a
+      ><a href="https://github.com/webkubor/kyvault/blob/main/SECURITY.md"
+        >Security</a
+      ><a href="https://github.com/webkubor/kyvault/blob/main/LICENSE">MIT</a>
+    </footer>
+    <dialog aria-label="Enlarged demo view">
+      <form method="dialog"><button aria-label="Close enlarged view">×</button></form>
+      <img alt="" />
+      <div>
+        <button id="large-prev">← Previous</button><span></span
+        ><button id="large-next">Next →</button>
+      </div>
+    </dialog>
+  </body>
+</html>

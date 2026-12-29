@@ -2,7 +2,8 @@
 
 Ky 是本地优先的桌面应用，提供密码库、剪贴板历史、私密收藏、本机 Agent 授权管理和命令面板。macOS 版面向 Apple Silicon，Windows x64 桌面测试版尚未签名。命令行版独立发布，支持 macOS、Windows 和 Linux。
 
-- [官网和交互演示](https://ky.webkubor.online/)
+- [官网和交互演示（中文）](https://ky.webkubor.online/)
+- [Website and interactive demo (English)](https://ky.webkubor.online/en/)
 - [安装包和版本记录](https://github.com/webkubor/kyvault/releases)
 - [命令行手册](https://github.com/webkubor/kyvault/blob/main/docs/cli-guide.md)
 - [Agent 配置](https://github.com/webkubor/kyvault/blob/main/docs/agent-guide.md)

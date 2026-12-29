@@ -18,7 +18,7 @@ DESKTOP = Path("desktop")
 CONFIG = DESKTOP / "src-tauri/tauri.conf.json"
 MANIFEST = Path("updater/latest.json")
 MAC = "Ky.app.tar.gz"
-DOCS = [Path(name) for name in ("README.md", "README.en.md", "docs/index.html")]
+DOCS = [Path(name) for name in ("README.md", "README.en.md", "docs/index.html", "docs/en/index.html")]
 
 
 def check(ok, message):

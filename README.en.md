@@ -2,9 +2,9 @@
 
 **A desktop app for macOS and Windows (preview). Manage passwords, clipboard history and private notes locally. No Ky account required.**
 
-[Interactive demo](https://ky.webkubor.online/#demo) · [Downloads](https://ky.webkubor.online/#install) · [中文](README.md)
+[Interactive demo](https://ky.webkubor.online/en/#demo) · [Downloads](https://ky.webkubor.online/en/#install) · [中文](README.md)
 
-[![Ky desktop app in action](docs/assets/tour/ky.gif)](https://ky.webkubor.online/#demo)
+[![Ky desktop app in action](docs/assets/tour/ky.gif)](https://ky.webkubor.online/en/#demo)
 
 The Mac demo uses sample data. Select GitHub in the vault to find a credential, or switch between clipboard history, private notes, local Agent permissions and the command palette.
 

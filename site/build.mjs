@@ -3,6 +3,7 @@ const root = new URL("./public/", import.meta.url);
 rmSync(root, { recursive: true, force: true });
 for (const path of [
   "index.html",
+  "en/index.html",
   "styles.css",
   "tour.js",
   "robots.txt",
