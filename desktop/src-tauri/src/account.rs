@@ -2,7 +2,11 @@
 //! file by project ID, so no Git index, history, hooks or tags can be uploaded.
 use crate::commands::{active, vault, DesktopState};
 use base64::{engine::general_purpose::STANDARD, Engine};
-use kyvault::{crypto, store::Store};
+use kyvault::{
+    analytics::{FailureReason, Feature},
+    crypto,
+    store::Store,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -626,6 +630,16 @@ fn sync(store: &Store, dir: &Path, expected: &Target, username: &str) -> Result<
     Ok(outcome)
 }
 
+fn classify_sync_error(code: &str) -> FailureReason {
+    match code {
+        "locked" | "auth" | "login" | "permission" => FailureReason::Auth,
+        "network" | "gitlab" | "remote" | "push" | "pull" => FailureReason::Network,
+        "binding" | "target" | "invalid" => FailureReason::InvalidInput,
+        "storage" | "checkout" | "conflict" => FailureReason::Storage,
+        _ => FailureReason::Unknown,
+    }
+}
+
 #[tauri::command]
 pub async fn account_sync(
     state: State<'_, DesktopState>,
@@ -635,9 +649,12 @@ pub async fn account_sync(
     branch: String,
     username: String,
 ) -> Result<&'static str> {
-    drop(active(&state).map_err(|_| "locked")?);
+    if active(&state).is_err() {
+        state.record_feature_failed(Feature::VaultSync, FailureReason::Auth);
+        return Err("locked");
+    }
     let dir = state.data_root.clone();
-    tauri::async_runtime::spawn_blocking(move || {
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
         sync(
             &vault().map_err(|_| "checkout")?,
             &dir,
@@ -651,7 +668,13 @@ pub async fn account_sync(
         )
     })
     .await
-    .map_err(|_| "gitlab")?
+    .map_err(|_| "gitlab")
+    .and_then(|res| res);
+    match &outcome {
+        Ok(_) => state.record_feature_used(Feature::VaultSync),
+        Err(code) => state.record_feature_failed(Feature::VaultSync, classify_sync_error(code)),
+    }
+    outcome
 }
 
 fn unbind(dir: &Path, expected: Target, username: &str) -> Result<()> {

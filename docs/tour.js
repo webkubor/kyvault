@@ -184,36 +184,156 @@ $("#copy").onclick = async () => {
   }
   setTimeout(() => ($("#copy").textContent = text.copyDefault), 2200);
 };
-// Anonymous website counts; no URL, referrer, identity or credentials leave the page.
+// Anonymous website counts & active browser counts; no URL, referrer, identity or credentials leave the page.
 (() => {
   if (
     location.origin !== "https://ky.webkubor.online" ||
     (location.pathname !== "/" &&
       location.pathname !== "/en/" &&
-      location.pathname !== "/en") ||
-    navigator.doNotTrack === "1" ||
-    navigator.globalPrivacyControl === true
+      location.pathname !== "/en")
   )
     return;
-  try {
-    if (localStorage.getItem("kyvault-analytics") === "off") return;
+  const ENDPOINT = "https://api.webkubor.online/v1/analytics/events";
+  const OPT_OUT_KEY = "kyvault-analytics";
+  const ACTIVE_KEY = "kyvault-analytics-active";
+  const RW_CHECK_KEY = "kyvault-analytics-rw";
+  const isProbe = new URLSearchParams(location.search).get("cs_probe") === "1";
+  let activeInFlight = false;
+  let probeMarker = {};
+
+  function isOptedOut() {
+    if (
+      navigator.doNotTrack === "1" ||
+      window.doNotTrack === "1" ||
+      navigator.globalPrivacyControl === true
+    )
+      return true;
+    try {
+      return localStorage.getItem(OPT_OUT_KEY) === "off";
+    } catch {
+      return true;
+    }
+  }
+
+  function utcPeriods(now) {
+    const y = now.getUTCFullYear();
+    const m = String(now.getUTCMonth() + 1).padStart(2, "0");
+    const d = String(now.getUTCDate()).padStart(2, "0");
+    const thu = new Date(Date.UTC(y, now.getUTCMonth(), now.getUTCDate()));
+    thu.setUTCDate(thu.getUTCDate() + 4 - (thu.getUTCDay() || 7));
+    const isoYear = thu.getUTCFullYear();
+    const yearStart = Date.UTC(isoYear, 0, 1);
+    const isoWeek = Math.ceil(((thu.getTime() - yearStart) / 86400000 + 1) / 7);
+    return {
+      day: `${y}-${m}-${d}`,
+      week: `${isoYear}-W${String(isoWeek).padStart(2, "0")}`,
+      month: `${y}-${m}`,
+    };
+  }
+
+  async function postEvent(event, properties) {
+    const payload = {
+      project: "kyvault",
+      event_id: crypto.randomUUID(),
+      event,
+      properties,
+    };
+    if (isProbe) payload.is_probe = true;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 5000);
-    void fetch("https://api.webkubor.online/v1/analytics/events", {
-      method: "POST",
-      credentials: "omit",
-      referrerPolicy: "no-referrer",
-      headers: { "content-type": "application/json" },
-      signal: controller.signal,
-      body: JSON.stringify({
-        project: "kyvault",
-        event_id: crypto.randomUUID(),
-        event: "page.view",
-        properties: {},
-      }),
-    })
-      .catch(() => {})
-      .finally(() => clearTimeout(timeout));
+    try {
+      const res = await fetch(ENDPOINT, {
+        method: "POST",
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        headers: { "content-type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify(payload),
+      });
+      return Boolean(res && res.status >= 200 && res.status < 300);
+    } catch {
+      return false;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  function readMarker() {
+    if (isProbe) return { ...probeMarker };
+    try {
+      const raw = localStorage.getItem(ACTIVE_KEY);
+      if (raw === null) return {};
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+      return parsed;
+    } catch {
+      return null;
+    }
+  }
+
+  function canWriteStorage() {
+    if (isProbe) return true;
+    try {
+      localStorage.setItem(RW_CHECK_KEY, "1");
+      localStorage.removeItem(RW_CHECK_KEY);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function writeMarker(marker) {
+    if (isProbe) {
+      probeMarker = { ...marker };
+      return true;
+    }
+    try {
+      localStorage.setItem(ACTIVE_KEY, JSON.stringify(marker));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function reportActive() {
+    if (activeInFlight || isOptedOut()) return;
+    activeInFlight = true;
+    try {
+      const marker = readMarker();
+      if (!marker) return;
+      const stamp = utcPeriods(new Date());
+      const due = [];
+      if (!marker.n) due.push("new");
+      if (marker.d !== stamp.day) due.push("day");
+      if (marker.w !== stamp.week) due.push("week");
+      if (marker.m !== stamp.month) due.push("month");
+      if (due.length === 0 || !canWriteStorage()) return;
+
+      for (const period of due) {
+        if (isOptedOut()) return;
+        const ok = await postEvent("user_active", { period });
+        if (!ok) continue;
+        if (period === "new") marker.n = 1;
+        else if (period === "day") marker.d = stamp.day;
+        else if (period === "week") marker.w = stamp.week;
+        else if (period === "month") marker.m = stamp.month;
+        if (!writeMarker(marker)) return;
+      }
+    } finally {
+      activeInFlight = false;
+    }
+  }
+
+  try {
+    if (isOptedOut()) return;
+    void postEvent("page.view", {});
+    void reportActive();
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) void reportActive();
+    });
+    window.addEventListener("focus", () => {
+      if (!document.hidden) void reportActive();
+    });
   } catch {
     /* Measurement must never interrupt browsing. */
   }

@@ -23,6 +23,7 @@
     "allow-capture-clipboard",
     "allow-secret-candidate",
     "allow-set-guard-clear",
+    "allow-set-telemetry",
     "allow-set-monitoring",
     "allow-preview-text",
     "allow-save-text",
@@ -50,6 +51,8 @@
     "allow-set-ui-language",
     "allow-pending-requests",
     "allow-fulfill-request",
-    "allow-discard-request"
+    "allow-discard-request",
+    "allow-submit-product-feedback",
+    "allow-check-feedback-receipt"
   ]
 }

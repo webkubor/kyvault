@@ -6,6 +6,7 @@ use anyhow::{anyhow, ensure, Result};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use fs2::FileExt;
 use image::ImageDecoder;
+use kyvault::analytics::{FailureReason, Feature};
 use kyvault::crypto::{decrypt_joined, derive_file_key, encrypt_joined, new_master_key_b64};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -405,6 +406,35 @@ pub fn workspace_read(
 ) -> Result<Document, String> {
     guarded(&state, |store| store.read(kind, &id))
 }
+fn classify_workspace_error(err: &str) -> FailureReason {
+    if err.contains("内容已隐藏") || err.contains("会话不可用") {
+        FailureReason::Auth
+    } else if err.contains("上限")
+        || err.contains("超过")
+        || err.contains("过大")
+        || err.contains("像素")
+        || err.contains("MiB")
+    {
+        FailureReason::Quota
+    } else if err.contains("Social Hub")
+        || err.contains("PNG")
+        || err.contains("格式")
+        || err.contains("无效")
+        || err.contains("不能")
+    {
+        FailureReason::InvalidInput
+    } else if err.contains("写入")
+        || err.contains("读取")
+        || err.contains("目录")
+        || err.contains("权限")
+        || err.contains("加密")
+    {
+        FailureReason::Storage
+    } else {
+        FailureReason::Unknown
+    }
+}
+
 #[tauri::command(async)]
 pub fn workspace_save(
     state: State<'_, DesktopState>,
@@ -414,10 +444,17 @@ pub fn workspace_save(
     body: String,
     image: String,
 ) -> Result<String, String> {
-    guarded(&state, |store| {
+    let outcome = guarded(&state, |store| {
         writable(kind, &id)?;
         store.save(kind, id, title, body, image)
-    })
+    });
+    match &outcome {
+        Ok(_) => state.record_feature_used(Feature::PrivateNote),
+        Err(err) => {
+            state.record_feature_failed(Feature::PrivateNote, classify_workspace_error(err))
+        }
+    }
+    outcome
 }
 #[tauri::command(async)]
 pub fn workspace_delete(
@@ -432,14 +469,16 @@ pub fn workspace_delete(
 mod tests {
     use super::*;
     use crate::commands::Session;
+    use kyvault::analytics::DesktopAnalytics;
     use kyvault::desktop::DesktopHistory;
-    use std::sync::Mutex;
+    use std::sync::{Arc, Mutex};
 
     fn state(root: &Path) -> DesktopState {
         DesktopState {
             history: DesktopHistory::new(root),
             data_root: root.into(),
             session: Mutex::new(Session::default()),
+            analytics: Arc::new(DesktopAnalytics::new(root)),
         }
     }
 

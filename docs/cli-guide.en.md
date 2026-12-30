@@ -315,3 +315,11 @@ Kyvault provides prebuilt Rust binaries; encryption uses `aes-gcm` (AES-256-GCM)
 This is deliberate: the vault is the foundation that every credential-needing job depends on, so it can't rely on any single runtime that might break. The previous Python version paid for this lesson — on some machines, the interpreter's TLS validation fails entirely (same cert chain, `openssl verify` says OK, `curl` connects, but Python reports `CERTIFICATE_VERIFY_FAILED`); the key write channel went read-only on the spot.
 
 ---
+
+## Anonymous usage stats
+
+**The CLI (`ky` / `kyvault`) never sends telemetry.** Command-line usage reporting is permanently disabled.
+
+**Desktop release builds** send anonymous usage counts (`app.open`, `feature_used`, `feature_failed` using hardcoded feature/reason enums only) and locally deduplicated anonymous active-device events (`user_active` per `new`/`day`/`week`/`month` on launch, foreground focus, or user action; `user_feature` once per UTC day per feature after success). No secrets, references, paths, notes, clipboard text, raw error messages, or device IDs are ever uploaded; local deduplication stores only the last 2xx-confirmed UTC date/ISO week/month in `analytics-state.json` and fails closed if storage cannot be read or written. Turn it off anytime in **Settings → Anonymous usage stats**, or via `DO_NOT_TRACK=1`, `DNT=1`, `KYVAULT_NO_TELEMETRY=1`, or `KYVAULT_ANALYTICS_OPTOUT=1`. Debug builds, CI, and environments with proxy or custom CA variables are skipped automatically. User-initiated feedback submissions are independent of this switch.
+
+**The website (`https://ky.webkubor.online/`)** sends `page.view` and browser-deduplicated `user_active`, and honors browser DNT, GPC, and `localStorage.setItem('kyvault-analytics', 'off')`.

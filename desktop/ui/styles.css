@@ -351,6 +351,7 @@ dialog::backdrop { background: var(--overlay); backdrop-filter: blur(3px); anima
 dialog[open] { animation: dialog-in var(--dur-med) var(--ease-out); }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
 dialog:not([open]) { display: none; }
+#product-feedback-dialog[open] { position: fixed; inset: 0; margin: auto; z-index: 40; height: fit-content; }
 
 .dialog-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--s4); }
 dialog label { display: block; font-size: var(--t-sm); font-weight: 550; margin: var(--s4) 0 var(--s1); }

@@ -16,7 +16,7 @@ mod tray;
 mod workspace;
 
 use commands::{DesktopState, Session};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{tray::TrayIconBuilder, Emitter, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
@@ -69,10 +69,12 @@ fn main() {
                 .unwrap_or(app.path().app_local_data_dir()?);
             std::fs::create_dir_all(&data_root).ok();
             let prefs = commands::load_prefs_for_root(&data_root);
+            let analytics = Arc::new(kyvault::analytics::DesktopAnalytics::new(data_root.clone()));
             app.manage(DesktopState {
                 history: kyvault::desktop::DesktopHistory::new(data_root.clone()),
                 session: Mutex::new(Session::resumed(prefs.monitoring)),
                 data_root,
+                analytics,
             });
 
             let mut tray = TrayIconBuilder::with_id("main")
@@ -266,7 +268,7 @@ fn main() {
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.set_content_protected(true);
             }
-            kyvault::analytics::app_open();
+            app.state::<DesktopState>().record_app_open();
             Ok(())
         })
         .on_window_event(|window, event| match event {
@@ -276,6 +278,12 @@ fn main() {
                     commands::end_capture(window);
                 }
                 let _ = window.hide();
+            }
+            // User returned to the app window (including across UTC day boundaries).
+            tauri::WindowEvent::Focused(true)
+                if window.label() == "main" || window.label() == lookup::LABEL =>
+            {
+                window.state::<DesktopState>().record_active();
             }
             // Spotlight behaviour: the lookup panel goes away when it loses focus.
             tauri::WindowEvent::Focused(false) if window.label() == lookup::LABEL => {
@@ -304,6 +312,7 @@ fn main() {
             commands::capture_clipboard,
             commands::secret_candidate,
             commands::set_guard_clear,
+            commands::set_telemetry,
             commands::set_monitoring,
             commands::preview_text,
             commands::save_text,

@@ -23,6 +23,7 @@ fn main() {
             "capture_clipboard",
             "secret_candidate",
             "set_guard_clear",
+            "set_telemetry",
             "set_monitoring",
             "preview_text",
             "save_text",
@@ -53,6 +54,8 @@ fn main() {
             "lookup_index",
             "close_lookup",
             "reveal_in_main",
+            "submit_product_feedback",
+            "check_feedback_receipt",
         ]),
     ))
     .expect("Ky build configuration");

@@ -117,3 +117,15 @@ assert.deepEqual(searchCredentials(records, 'WORK@shop.example'), [fromMac]);
 assert.deepEqual(searchCredentials(records, 'work'), [fromMac, imported], 'equal ranks preserve input order');
 assert.equal(matchesCredential({ ...old, value: 'fixture-ignored' }, 'fixture-ignored'), false);
 console.log('导入来源、域名、账号、多词组合与搜索排序验证通过');
+
+const { readFileSync } = await import('node:fs');
+const { LANGS } = await import('../ui/i18n.js');
+const zhKeys = Object.keys(LANGS['zh-CN']).sort();
+const enKeys = Object.keys(LANGS.en).sort();
+assert.deepEqual(zhKeys, enKeys, 'zh-CN and en i18n dictionaries must keep exact key parity');
+assert.ok(LANGS['zh-CN']['settings.telemetry.desc'].includes('匿名活跃设备数'));
+assert.ok(LANGS['zh-CN']['settings.telemetry.desc'].includes('不上传设备编号'));
+const html = readFileSync(new URL('../ui/index.html', import.meta.url), 'utf8');
+assert.ok(!html.includes('同步到 CS'), 'user-facing UI must not expose internal CS inbox wording');
+assert.ok(!html.includes('提交到 CS'), 'user-facing UI must not expose internal CS submit wording');
+console.log('设置统计开关文案、反馈弹窗措辞与中英文 i18n 键对齐验证通过');

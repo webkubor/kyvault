@@ -1,4 +1,5 @@
 use kyvault::{
+    analytics::{DesktopAnalytics, FailureReason, Feature},
     desktop::{redact, DesktopHistory, HistoryEntry},
     store::Store,
 };
@@ -8,7 +9,7 @@ use std::collections::HashSet;
 use std::{
     fs,
     path::PathBuf,
-    sync::{Mutex, MutexGuard},
+    sync::{Arc, Mutex, MutexGuard},
     time::{Duration, Instant},
 };
 use tauri::{Emitter, Manager, State};
@@ -20,6 +21,31 @@ pub struct DesktopState {
     pub history: DesktopHistory,
     pub session: Mutex<Session>,
     pub data_root: PathBuf,
+    pub analytics: Arc<DesktopAnalytics>,
+}
+
+impl DesktopState {
+    pub fn telemetry_enabled(&self) -> bool {
+        load_prefs(self).telemetry
+    }
+
+    pub fn record_app_open(&self) {
+        self.analytics.app_open(self.telemetry_enabled());
+    }
+
+    pub fn record_active(&self) {
+        self.analytics.check_active(self.telemetry_enabled());
+    }
+
+    pub fn record_feature_used(&self, feature: Feature) {
+        self.analytics
+            .feature_used(self.telemetry_enabled(), feature);
+    }
+
+    pub fn record_feature_failed(&self, feature: Feature, reason: FailureReason) {
+        self.analytics
+            .feature_failed(self.telemetry_enabled(), feature, reason);
+    }
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -29,6 +55,9 @@ pub struct Prefs {
     /// Clear a copied value the secret guard flags after the 30 s window.
     #[serde(default = "enabled")]
     pub guard_clear: bool,
+    /// Anonymous usage counts and active-device counts (no content or device ID).
+    #[serde(default = "enabled")]
+    pub telemetry: bool,
 }
 fn enabled() -> bool {
     true
@@ -41,6 +70,7 @@ impl Default for Prefs {
             // user turns it off explicitly in Settings.
             monitoring: true,
             guard_clear: true,
+            telemetry: true,
         }
     }
 }
@@ -374,11 +404,13 @@ pub struct Snapshot {
     recent: Vec<String>,
     monitoring: bool,
     guard_clear: bool,
+    telemetry: bool,
     locked: bool,
     /// Active interface language, persisted in the local preferences file.
     lang: String,
 }
 fn read_snapshot(state: &DesktopState, session: &Session) -> Result<Snapshot> {
+    let prefs = load_prefs(state);
     if session.locked {
         return Ok(Snapshot {
             native_reveal: cfg!(target_os = "macos"),
@@ -387,8 +419,9 @@ fn read_snapshot(state: &DesktopState, session: &Session) -> Result<Snapshot> {
             recent: vec![],
             monitoring: false,
             guard_clear: false,
+            telemetry: prefs.telemetry,
             locked: true,
-            lang: load_prefs(state).lang,
+            lang: prefs.lang,
         });
     }
     let secrets = list_secrets()?;
@@ -405,8 +438,9 @@ fn read_snapshot(state: &DesktopState, session: &Session) -> Result<Snapshot> {
         secrets,
         recent: crate::recent::load(&state.data_root),
         monitoring: session.monitoring,
-        guard_clear: load_prefs(state).guard_clear,
-        lang: load_prefs(state).lang,
+        guard_clear: prefs.guard_clear,
+        telemetry: prefs.telemetry,
+        lang: prefs.lang,
         locked: false,
     })
 }
@@ -502,6 +536,16 @@ pub fn set_guard_clear(enabled: bool, state: State<DesktopState>) -> Result<bool
     let _session = active(&state)?;
     let prefs = Prefs {
         guard_clear: enabled,
+        ..load_prefs(&state)
+    };
+    save_prefs(&state, &prefs)?;
+    Ok(enabled)
+}
+#[tauri::command]
+pub fn set_telemetry(enabled: bool, state: State<DesktopState>) -> Result<bool> {
+    let _session = active(&state)?;
+    let prefs = Prefs {
+        telemetry: enabled,
         ..load_prefs(&state)
     };
     save_prefs(&state, &prefs)?;
@@ -698,25 +742,74 @@ pub fn copy_secret(
 ) -> Result<()> {
     copy_secret_now(&app, &state, &reference)
 }
+fn classify_secret_copy_error(err: &str) -> FailureReason {
+    if err.contains("内容已隐藏") || err.contains("会话不可用") {
+        FailureReason::Auth
+    } else if err.contains("256") {
+        FailureReason::Quota
+    } else if err.contains("引用") || err.contains("不存在") {
+        FailureReason::InvalidInput
+    } else if err.contains("密钥读取失败") || err.contains("剪贴板") || err.contains("密钥库")
+    {
+        FailureReason::Storage
+    } else {
+        FailureReason::Unknown
+    }
+}
+
+fn classify_secret_save_error(err: &str) -> FailureReason {
+    if err.contains("引用") || err.contains("字节") || err.contains("不存在") {
+        FailureReason::InvalidInput
+    } else if err.contains("内容已隐藏")
+        || err.contains("会话不可用")
+        || err.contains("校验未通过")
+        || err.contains("401")
+        || err.contains("403")
+    {
+        FailureReason::Auth
+    } else if err.contains("网络") || err.contains("超时") || err.contains("timeout") {
+        FailureReason::Network
+    } else if err.contains("密钥库")
+        || err.contains("保存失败")
+        || err.contains("权限")
+        || err.contains("锁定")
+        || err.contains("元数据")
+        || err.contains("别名")
+    {
+        FailureReason::Storage
+    } else {
+        FailureReason::Unknown
+    }
+}
+
 /// Copies with the 30 s auto-clear and remembers the reference as recently used.
 pub(crate) fn copy_secret_now(
     app: &tauri::AppHandle,
     state: &DesktopState,
     reference: &str,
 ) -> Result<()> {
-    let mut session = active(state)?;
-    validate_reference(reference)?;
-    let value = vault()?
-        .get_secret(reference)
-        .map_err(|_| "密钥读取失败")?
-        .ok_or("密钥不存在")?;
-    session.remember_secret(&value)?;
-    let hash = fingerprint(&value);
-    copy(value)?;
-    session.clear_at = Some((Instant::now() + CLEAR_AFTER, hash));
-    drop(session);
-    used(app, state, reference);
-    Ok(())
+    let outcome = (|| -> Result<()> {
+        let mut session = active(state)?;
+        validate_reference(reference)?;
+        let value = vault()?
+            .get_secret(reference)
+            .map_err(|_| "密钥读取失败")?
+            .ok_or("密钥不存在")?;
+        session.remember_secret(&value)?;
+        let hash = fingerprint(&value);
+        copy(value)?;
+        session.clear_at = Some((Instant::now() + CLEAR_AFTER, hash));
+        drop(session);
+        used(app, state, reference);
+        Ok(())
+    })();
+    match &outcome {
+        Ok(()) => state.record_feature_used(Feature::SecretCopy),
+        Err(err) => {
+            state.record_feature_failed(Feature::SecretCopy, classify_secret_copy_error(err))
+        }
+    }
+    outcome
 }
 #[tauri::command]
 pub fn save_secret(
@@ -724,17 +817,26 @@ pub fn save_secret(
     value: String,
     state: State<DesktopState>,
 ) -> Result<Snapshot> {
-    let session = active(&state)?;
-    validate_reference(&reference)?;
-    if value.is_empty() || value.len() > 65_536 {
-        return Err("密钥须为 1–65536 字节".into());
+    let outcome = (|| -> Result<Snapshot> {
+        let session = active(&state)?;
+        validate_reference(&reference)?;
+        if value.is_empty() || value.len() > 65_536 {
+            return Err("密钥须为 1–65536 字节".into());
+        }
+        let store = vault()?;
+        // The shared store owns encryption and locking; the UI requires explicit confirmation for replacement.
+        store
+            .set_secret(&reference, &value)
+            .map_err(|_| "密钥保存失败，请检查本地密钥库")?;
+        read_snapshot(&state, &session)
+    })();
+    match &outcome {
+        Ok(_) => state.record_feature_used(Feature::SecretSave),
+        Err(err) => {
+            state.record_feature_failed(Feature::SecretSave, classify_secret_save_error(err))
+        }
     }
-    let store = vault()?;
-    // The shared store owns encryption and locking; the UI requires explicit confirmation for replacement.
-    store
-        .set_secret(&reference, &value)
-        .map_err(|_| "密钥保存失败，请检查本地密钥库")?;
-    read_snapshot(&state, &session)
+    outcome
 }
 
 /// 手动录入。普通密码只加密写入本地，API 凭据沿用平台校验。
@@ -747,7 +849,14 @@ pub fn save_secret_with_meta(
     alias: Option<String>,
     state: State<'_, DesktopState>,
 ) -> Result<serde_json::Value> {
-    save_unlocked_secret(&state, &reference, &value, kind, account, alias)
+    let outcome = save_unlocked_secret(&state, &reference, &value, kind, account, alias);
+    match &outcome {
+        Ok(_) => state.record_feature_used(Feature::SecretSave),
+        Err(err) => {
+            state.record_feature_failed(Feature::SecretSave, classify_secret_save_error(err))
+        }
+    }
+    outcome
 }
 
 fn save_unlocked_secret(
@@ -842,6 +951,7 @@ fn locked_manual_save_fails_before_opening_vault() {
             ..Session::default()
         }),
         data_root: dir.path().into(),
+        analytics: Arc::new(DesktopAnalytics::new(dir.path())),
     };
     let result = save_unlocked_secret(
         &state,
@@ -949,12 +1059,25 @@ pub fn pending_requests() -> Result<Vec<serde_json::Value>> {
 ///
 /// 校验失败时返回 Err，请求留在 pending，人可以改值重试。
 #[tauri::command]
-pub fn fulfill_request(id: String, value: String) -> Result<serde_json::Value> {
-    let store = vault()?;
-    let aliases = kyvault::alias::Aliases::default_location().map_err(|e| e.to_string())?;
-    let outcome =
-        kyvault::requests::fulfill(&store, &aliases, &id, &value).map_err(|e| e.to_string())?;
-    serde_json::to_value(&outcome).map_err(|e| e.to_string())
+pub fn fulfill_request(
+    id: String,
+    value: String,
+    state: State<'_, DesktopState>,
+) -> Result<serde_json::Value> {
+    let outcome = (|| -> Result<serde_json::Value> {
+        let store = vault()?;
+        let aliases = kyvault::alias::Aliases::default_location().map_err(|e| e.to_string())?;
+        let outcome =
+            kyvault::requests::fulfill(&store, &aliases, &id, &value).map_err(|e| e.to_string())?;
+        serde_json::to_value(&outcome).map_err(|e| e.to_string())
+    })();
+    match &outcome {
+        Ok(_) => state.record_feature_used(Feature::SecretSave),
+        Err(err) => {
+            state.record_feature_failed(Feature::SecretSave, classify_secret_save_error(err))
+        }
+    }
+    outcome
 }
 
 /// 人明确放弃一条请求。
@@ -1008,6 +1131,7 @@ pub fn unlock_app(app: tauri::AppHandle, state: State<DesktopState>) -> Result<S
     drop(session);
     // The lookup panel can unlock too; the main window drops its cover.
     let _ = app.emit("app-unlocked", ());
+    state.record_active();
     snapshot
 }
 #[tauri::command]
@@ -1077,6 +1201,7 @@ mod tests {
             history: DesktopHistory::new(dir),
             session: Mutex::new(Session::default()),
             data_root: dir.into(),
+            analytics: Arc::new(DesktopAnalytics::new(dir)),
         }
     }
 
@@ -1109,6 +1234,7 @@ mod tests {
     fn old_prefs_default_guard_on_and_candidate_prefills_extracted_value() {
         let prefs: Prefs = serde_json::from_str(r#"{"lang":"en","monitoring":false}"#).unwrap();
         assert!(prefs.guard_clear);
+        assert!(prefs.telemetry);
         let value = "Fixture-Value-123";
         let c = candidate(&format!("DB_PASSWORD={value}\nport=5432")).unwrap();
         assert_eq!((c.kind, c.value.as_str()), ("Password", value));
@@ -1116,6 +1242,38 @@ mod tests {
         let c = candidate(&token).unwrap();
         assert_eq!((c.kind, c.platform), ("API Key", Some("gitlab")));
         assert!(candidate("just a note").is_none());
+    }
+
+    #[test]
+    fn telemetry_pref_persists_and_error_classifiers_return_coarse_enums() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = guard_state(dir.path());
+        assert!(state.telemetry_enabled());
+        save_prefs(
+            &state,
+            &Prefs {
+                telemetry: false,
+                ..Prefs::default()
+            },
+        )
+        .unwrap();
+        assert!(!state.telemetry_enabled());
+        assert_eq!(
+            classify_secret_copy_error("内容已隐藏，请先返回工作台"),
+            FailureReason::Auth
+        );
+        assert_eq!(
+            classify_secret_copy_error("本次会话已保护 256 个敏感值"),
+            FailureReason::Quota
+        );
+        assert_eq!(
+            classify_secret_save_error("引用格式应为 secret://平台/名称"),
+            FailureReason::InvalidInput
+        );
+        assert_eq!(
+            classify_secret_save_error("校验未通过（401），密钥没有入库"),
+            FailureReason::Auth
+        );
     }
 
     #[test]
@@ -1151,6 +1309,7 @@ mod tests {
 #[tauri::command]
 pub fn touch_activity(state: State<DesktopState>) -> Result<()> {
     drop(active(&state)?);
+    state.record_active();
     Ok(())
 }
 

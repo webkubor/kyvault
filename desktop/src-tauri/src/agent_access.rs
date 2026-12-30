@@ -1,4 +1,5 @@
 use crate::commands::{self, DesktopState};
+use kyvault::analytics::{FailureReason, Feature};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
@@ -276,8 +277,16 @@ pub fn agent_access_grant(
         .collect();
     let list: Vec<String> = set.into_iter().collect();
     grants.insert(agent_id, list.clone());
-    save_grants(&state, &grants)?;
-    Ok(list)
+    match save_grants(&state, &grants) {
+        Ok(()) => {
+            state.record_feature_used(Feature::AgentAccess);
+            Ok(list)
+        }
+        Err(err) => {
+            state.record_feature_failed(Feature::AgentAccess, FailureReason::Storage);
+            Err(err)
+        }
+    }
 }
 
 #[tauri::command]
@@ -304,60 +313,78 @@ pub fn agent_access_revoke(
 }
 
 #[tauri::command]
-pub fn agent_access_install_mcp(agent_id: String) -> Result<String, String> {
-    let rt = load_runtimes()?
-        .into_iter()
-        .find(|r| r.id == agent_id)
-        .ok_or_else(|| format!("未知 Agent: {agent_id}"))?;
-    let mcp_path = expand_home(&rt.mcp_config);
-    if let Some(parent) = mcp_path.parent() {
-        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-    }
-    if rt.mcp_format == "toml" {
-        let original = if mcp_path.is_file() {
+pub fn agent_access_install_mcp(
+    state: State<'_, DesktopState>,
+    agent_id: String,
+) -> Result<String, String> {
+    let outcome = (|| -> Result<String, String> {
+        let rt = load_runtimes()?
+            .into_iter()
+            .find(|r| r.id == agent_id)
+            .ok_or_else(|| format!("未知 Agent: {agent_id}"))?;
+        let mcp_path = expand_home(&rt.mcp_config);
+        if let Some(parent) = mcp_path.parent() {
+            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        if rt.mcp_format == "toml" {
+            let original = if mcp_path.is_file() {
+                let bak = PathBuf::from(format!("{}.bak", mcp_path.display()));
+                let _ = fs::copy(&mcp_path, bak);
+                fs::read_to_string(&mcp_path).map_err(|e| e.to_string())?
+            } else {
+                String::new()
+            };
+            let next = upsert_toml_kyvault(&original, &rt.mcp_key);
+            fs::write(&mcp_path, next).map_err(|e| e.to_string())?;
+            return Ok(mcp_path.display().to_string());
+        }
+        if rt.mcp_format != "json" {
+            return Err(format!(
+                "{} 使用 {} 配置，暂不支持自动写入",
+                rt.name, rt.mcp_format
+            ));
+        }
+        let mut root = if mcp_path.is_file() {
             let bak = PathBuf::from(format!("{}.bak", mcp_path.display()));
             let _ = fs::copy(&mcp_path, bak);
-            fs::read_to_string(&mcp_path).map_err(|e| e.to_string())?
+            let raw = fs::read_to_string(&mcp_path).map_err(|e| e.to_string())?;
+            if raw.trim().is_empty() {
+                Map::new()
+            } else {
+                serde_json::from_str::<Map<String, Value>>(&raw).map_err(|e| e.to_string())?
+            }
         } else {
-            String::new()
-        };
-        let next = upsert_toml_kyvault(&original, &rt.mcp_key);
-        fs::write(&mcp_path, next).map_err(|e| e.to_string())?;
-        return Ok(mcp_path.display().to_string());
-    }
-    if rt.mcp_format != "json" {
-        return Err(format!(
-            "{} 使用 {} 配置，暂不支持自动写入",
-            rt.name, rt.mcp_format
-        ));
-    }
-    let mut root = if mcp_path.is_file() {
-        let bak = PathBuf::from(format!("{}.bak", mcp_path.display()));
-        let _ = fs::copy(&mcp_path, bak);
-        let raw = fs::read_to_string(&mcp_path).map_err(|e| e.to_string())?;
-        if raw.trim().is_empty() {
             Map::new()
-        } else {
-            serde_json::from_str::<Map<String, Value>>(&raw).map_err(|e| e.to_string())?
+        };
+
+        let mut servers = root
+            .get(&rt.mcp_key)
+            .and_then(|v| v.as_object())
+            .cloned()
+            .unwrap_or_default();
+        servers.insert(
+            "kyvault".to_string(),
+            json!({ "command": "ky", "args": ["mcp"] }),
+        );
+        root.insert(rt.mcp_key, Value::Object(servers));
+
+        let out = serde_json::to_string_pretty(&Value::Object(root)).map_err(|e| e.to_string())?;
+        fs::write(&mcp_path, format!("{out}\n")).map_err(|e| e.to_string())?;
+        Ok("installed".to_string())
+    })();
+    match &outcome {
+        Ok(_) => state.record_feature_used(Feature::AgentAccess),
+        Err(err) => {
+            let reason = if err.starts_with("未知 Agent:") || err.contains("暂不支持自动写入")
+            {
+                FailureReason::InvalidInput
+            } else {
+                FailureReason::Storage
+            };
+            state.record_feature_failed(Feature::AgentAccess, reason);
         }
-    } else {
-        Map::new()
-    };
-
-    let mut servers = root
-        .get(&rt.mcp_key)
-        .and_then(|v| v.as_object())
-        .cloned()
-        .unwrap_or_default();
-    servers.insert(
-        "kyvault".to_string(),
-        json!({ "command": "ky", "args": ["mcp"] }),
-    );
-    root.insert(rt.mcp_key, Value::Object(servers));
-
-    let out = serde_json::to_string_pretty(&Value::Object(root)).map_err(|e| e.to_string())?;
-    fs::write(&mcp_path, format!("{out}\n")).map_err(|e| e.to_string())?;
-    Ok("installed".to_string())
+    }
+    outcome
 }
 
 #[cfg(test)]

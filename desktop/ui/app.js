@@ -60,6 +60,7 @@ function renderResult(snapshot) {
   if (state.view === 'home') renderHome(snapshot);
   $('#monitoring').checked = Boolean(snapshot.monitoring);
   $('#guard-clear').checked = Boolean(snapshot.guard_clear);
+  $('#telemetry').checked = snapshot.telemetry !== false;
   $('#language').value = currentLang();
   renderList();
   renderDetail();
@@ -717,6 +718,13 @@ $('#guard-clear').addEventListener('change', async (e) => {
   catch { input.checked = !input.checked; setError('err.generic'); }
   finally { input.disabled = false; }
 });
+$('#telemetry').addEventListener('change', async (e) => {
+  const input = e.target;
+  input.disabled = true;
+  try { input.checked = await invoke('set_telemetry', { enabled: input.checked }); }
+  catch { input.checked = !input.checked; setError('err.generic'); }
+  finally { input.disabled = false; }
+});
 $('#clear').addEventListener('click', async () => {
   if (await confirm('confirm.clear.title', 'confirm.clear.copy', 'confirm.clear.label')) {
     await action('clear_history', {}, 'status.historyCleared');
@@ -870,15 +878,37 @@ if (desktop) {
   const pfForm = $('#product-feedback-form');
   const pfStatus = $('#pf-status');
   $('#open-product-feedback')?.addEventListener('click', () => {
-    if (pfStatus) { pfStatus.hidden = true; pfStatus.textContent = ''; }
-    pfDialog?.showModal();
+    if (pfStatus) {
+      pfStatus.hidden = true;
+      pfStatus.textContent = '';
+      pfStatus.classList.remove('error');
+    }
+    pfDialog?.show();
+    $('#pf-title')?.focus();
+  });
+  pfDialog?.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') pfDialog.close();
   });
   pfDialog?.querySelectorAll('.close').forEach((btn) => btn.addEventListener('click', () => pfDialog.close()));
   pfForm?.addEventListener('submit', async (event) => {
     event.preventDefault();
+    const rawTitle = ($('#pf-title')?.value || '').trim();
+    const rawBody = ($('#pf-body')?.value || '').trim();
+    if (!rawTitle || !rawBody) {
+      if (pfStatus) {
+        pfStatus.hidden = false;
+        pfStatus.classList.add('error');
+        pfStatus.textContent = t('feedback.required');
+      }
+      return;
+    }
     const submitBtn = $('#pf-submit');
     if (submitBtn) submitBtn.disabled = true;
-    if (pfStatus) { pfStatus.hidden = false; pfStatus.textContent = '正在提交...'; }
+    if (pfStatus) {
+      pfStatus.hidden = false;
+      pfStatus.classList.remove('error');
+      pfStatus.textContent = t('feedback.submitting');
+    }
     const traceId = `KY-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
     const envNote = [
       `Trace ID: ${traceId}`,
@@ -886,24 +916,33 @@ if (desktop) {
       `窗口: ${window.innerWidth}x${window.innerHeight}`,
     ].join('\n');
     try {
-      const rawTitle = $('#pf-title')?.value || '';
       const res = await invoke('submit_product_feedback', {
         kind: $('#pf-kind')?.value || 'request',
-        title: `[${traceId}] ${rawTitle}`,
-        body: `${$('#pf-body')?.value || ''}\n\n--- 环境诊断 ---\n${envNote}`,
+        title: rawTitle,
+        body: `${rawBody}\n\n--- 环境诊断 ---\n${envNote}`,
         contact: $('#pf-contact')?.value || null,
       });
-      const seq = res?.item?.seq;
+      const seq = res?.item?.seq ?? res?.seq;
       const receipt = res?.receipt_token;
       if (seq && receipt) {
-        const saved = JSON.parse(localStorage.getItem('ky_product_feedback_receipts') || '[]');
-        saved.unshift({ seq, receipt_token: receipt, title: rawTitle, createdAt: new Date().toISOString() });
-        localStorage.setItem('ky_product_feedback_receipts', JSON.stringify(saved.slice(0, 20)));
+        try {
+          const saved = JSON.parse(localStorage.getItem('ky_product_feedback_receipts') || '[]');
+          saved.unshift({ seq, receipt_token: receipt, title: rawTitle, createdAt: new Date().toISOString() });
+          localStorage.setItem('ky_product_feedback_receipts', JSON.stringify(saved.slice(0, 20)));
+        } catch {
+          /* Local receipt caching must never override a successful submission. */
+        }
       }
-      if (pfStatus) pfStatus.textContent = seq ? `已提交（${traceId} · 单号 #${seq}），感谢反馈！` : `已提交（${traceId}），感谢反馈！`;
+      if (pfStatus) {
+        pfStatus.classList.remove('error');
+        pfStatus.textContent = seq ? t('feedback.sentWithSeq', { seq }) : t('feedback.sent');
+      }
       pfForm.reset();
     } catch (err) {
-      if (pfStatus) pfStatus.textContent = `提交失败：${String(err)}`;
+      if (pfStatus) {
+        pfStatus.classList.add('error');
+        pfStatus.textContent = t('feedback.failed', { err: String(err) });
+      }
     } finally {
       if (submitBtn) submitBtn.disabled = false;
     }
@@ -911,5 +950,5 @@ if (desktop) {
 } else {
   renderNoBridge();
   setStatus('status.openKy');
-  $$('button:not(.nav-item), #monitoring, #language').forEach((node) => { node.disabled = true; });
+  $$('button:not(.nav-item), #monitoring, #guard-clear, #telemetry, #language').forEach((node) => { node.disabled = true; });
 }

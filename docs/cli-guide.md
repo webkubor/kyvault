@@ -457,6 +457,13 @@ Kyvault 提供 Rust 预编译二进制，加密走 `aes-gcm`（AES-256-GCM）、
 
 ## 匿名使用统计
 
-正式构建仅在桌面应用完成启动时发送 `app.open`，或 CLI 命令返回成功后发送 `cli.success`。帮助、版本查询、失败以及直接退出的命令分支不计入；这是操作次数，不是用户数。每次请求包含固定项目名、事件名、一次性随机事件 ID 和空属性，不读取或上传密钥、引用、路径、命令参数、审计身份、剪贴板或任何自由文本，也不保存设备标识。接收服务仍可看到网络请求的来源 IP。
+**命令行（`ky` / `kyvault`）已永久关闭统计上报**，不会发送任何调用次数或人数事件。
 
-设置 `DO_NOT_TRACK=1`、`DNT=1`、`KYVAULT_NO_TELEMETRY=1` 或 `KYVAULT_ANALYTICS_OPTOUT=1` 可关闭统计（也支持 `true` / `yes`）。桌面通过带该环境变量的启动方式生效；Finder 启动不继承终端临时环境变量。开发构建和 CI 不采集。当前 HTTP 库未启用环境代理和自定义证书；检测到已有代理或 TLS 信任配置时，统计直接跳过，避免绕开网络配置，因此这些环境中的操作不会计数。发送在后台尽力完成，CLI 不等待网络，发送子进程最长等待 800 毫秒后退出；离线、退出或接收失败可丢计数，不重试、不影响功能或命令输出。
+**桌面应用（正式构建）**仅上报匿名使用次数与匿名活跃设备数：
+
+- **次数事件**：应用启动时发送 `app.open`；核心功能成功时发送 `feature_used`（仅携带写死的英文枚举 `secret_save` / `secret_copy` / `password_import` / `private_note` / `agent_access` / `vault_sync`）；关键操作失败时发送 `feature_failed`（仅携带上述功能枚举与粗粒度失败原因 `network` / `auth` / `quota` / `invalid_input` / `storage` / `unknown`）。
+- **匿名活跃人数**：在应用启动、切回前台或用户主动操作时按本地去重上报 `user_active`（`period` 为 `new` / `day` / `week` / `month`），功能成功后按 UTC 日每台设备最多上报一次 `user_feature`。后台剪贴板轮询和后台检查不计入活跃。本地仅在 `analytics-state.json` 保存上次收到 2xx 回执的 UTC 日期、ISO 周、UTC 月份与是否报过 `new`，不生成也不上传任何用户或设备编号；本地标记读写失败时直接跳过，不退化为重复上报。
+- **隐私边界**：不读取或上传密钥、引用、路径、命令参数、笔记、剪贴板、原始报错文本或任何自由文本。接收服务仍可看到网络请求的来源 IP。
+- **关闭方式与网络策略**：可在桌面端「设置 → 匿名使用统计」直接关闭，也可设置 `DO_NOT_TRACK=1`、`DNT=1`、`KYVAULT_NO_TELEMETRY=1` 或 `KYVAULT_ANALYTICS_OPTOUT=1`（同时支持 `true` / `yes`）。桌面通过带环境变量的方式启动才继承终端临时变量；关闭后次数与人数均不发送，也不写本地标记。开发构建和 CI 不采集。检测到代理或自定义 TLS 证书环境变量时直接跳过，避免绕开网络配置。发送在后台尽力完成，失败静默，不影响功能；用户在设置里主动提交的「问题反馈与建议」不受统计开关影响。
+
+**官网（`https://ky.webkubor.online/`）**上报页面访问 `page.view` 与按浏览器本地去重的 `user_active`（`localStorage['kyvault-analytics-active']` 仅记录 UTC 日/ISO 周/UTC 月及首次标记，不含设备编号），遵守浏览器 `DNT`、`GPC` 及 `localStorage.setItem('kyvault-analytics', 'off')`。

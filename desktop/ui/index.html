@@ -112,6 +112,10 @@
         <input class="ky-control" id="guard-clear" type="checkbox" role="switch">
       </div>
       <div class="setting-row">
+        <div><label for="telemetry" data-i18n="settings.telemetry.label"></label><p data-i18n="settings.telemetry.desc"></p></div>
+        <input class="ky-control" id="telemetry" type="checkbox" role="switch">
+      </div>
+      <div class="setting-row">
         <div><label for="language" data-i18n="settings.language.label"></label><p data-i18n="settings.language.desc"></p></div>
         <select class="ky-control" id="language" data-i18n-aria="settings.language.aria"><option value="zh-CN">中文</option><option value="en">English</option></select>
       </div>
@@ -130,8 +134,8 @@
         <div><h3 data-i18n="settings.tray.title"></h3><p data-i18n="settings.tray.desc"></p></div>
       </div>
       <div class="setting-row">
-        <div><h3>产品反馈与问题上报</h3><p>提交 Bug 或功能建议，实时同步到 CS 反馈收件箱并查看官方回复。</p></div>
-        <button id="open-product-feedback" type="button">提交反馈</button>
+        <div><h3 data-i18n="settings.feedback.title"></h3><p data-i18n="settings.feedback.desc"></p></div>
+        <button id="open-product-feedback" type="button" data-i18n="settings.feedback.open"></button>
       </div>
       <div class="setting-row">
         <div><h3 data-i18n="settings.clear.title"></h3><p data-i18n="settings.clear.desc"></p></div>
@@ -242,25 +246,25 @@
     </footer>
   </dialog>
 
-  <dialog id="product-feedback-dialog" aria-labelledby="product-feedback-title">
+  <dialog id="product-feedback-dialog" role="dialog" aria-labelledby="product-feedback-title">
     <form id="product-feedback-form" autocomplete="off">
-      <div class="dialog-heading"><h2 id="product-feedback-title">产品反馈与问题上报</h2><button type="button" class="quiet close" aria-label="Close">×</button></div>
-      <label for="pf-kind">反馈类型</label>
+      <div class="dialog-heading"><h2 id="product-feedback-title" data-i18n="feedback.title"></h2><button type="button" class="quiet close" data-i18n-aria="dialog.close">×</button></div>
+      <label for="pf-kind" data-i18n="feedback.kind"></label>
       <select class="ky-control" id="pf-kind">
-        <option value="bug">故障缺陷 (Bug)</option>
-        <option value="request">功能建议 (Request)</option>
-        <option value="question">使用咨询 (Question)</option>
+        <option value="bug" data-i18n="feedback.kind.bug"></option>
+        <option value="request" data-i18n="feedback.kind.request"></option>
+        <option value="question" data-i18n="feedback.kind.question"></option>
       </select>
-      <label for="pf-title">标题</label>
-      <input class="ky-control" id="pf-title" required maxlength="120" placeholder="简要描述问题或建议">
-      <label for="pf-body">详细描述</label>
-      <textarea class="ky-control" id="pf-body" required rows="4" maxlength="4000" placeholder="请说明复现步骤或期望效果"></textarea>
-      <label for="pf-contact">联系方式（选填）</label>
-      <input class="ky-control" id="pf-contact" maxlength="120" placeholder="邮箱或称呼，便于回复">
+      <label for="pf-title" data-i18n="feedback.subject"></label>
+      <input class="ky-control" id="pf-title" required maxlength="120" data-i18n-placeholder="feedback.subject.placeholder">
+      <label for="pf-body" data-i18n="feedback.body"></label>
+      <textarea class="ky-control" id="pf-body" required rows="4" maxlength="4000" data-i18n-placeholder="feedback.body.placeholder"></textarea>
+      <label for="pf-contact" data-i18n="feedback.contact"></label>
+      <input class="ky-control" id="pf-contact" maxlength="120" data-i18n-placeholder="feedback.contact.placeholder">
       <p id="pf-status" class="hint" role="status" hidden></p>
       <div class="dialog-actions">
-        <button type="button" class="quiet close">取消</button>
-        <button id="pf-submit" class="primary" type="submit">提交到 CS</button>
+        <button type="button" class="quiet close" data-i18n="action.cancel"></button>
+        <button id="pf-submit" class="primary" type="submit" data-i18n="feedback.submit"></button>
       </div>
     </form>
   </dialog>

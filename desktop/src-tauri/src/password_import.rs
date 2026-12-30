@@ -1,4 +1,5 @@
 use crate::commands::{active, vault, DesktopState};
+use kyvault::analytics::{FailureReason, Feature};
 use kyvault::store::PasswordImport;
 use rfd::{FileDialog, MessageButtons, MessageDialog, MessageDialogResult};
 use std::io::Read;
@@ -105,63 +106,89 @@ fn parse_csv(bytes: &[u8]) -> Result<(Vec<Login>, usize), String> {
     Ok((logins, invalid))
 }
 
+fn classify_import_error(err: &str) -> FailureReason {
+    if err.contains("内容已隐藏") || err.contains("仅限主窗口") || err.contains("会话不可用")
+    {
+        FailureReason::Auth
+    } else if err.contains("16 MB") || err.contains("5 万") {
+        FailureReason::Quota
+    } else if err.contains("CSV") || err.contains("没有密码记录") {
+        FailureReason::InvalidInput
+    } else if err.contains("无法读取") || err.contains("无法导入") || err.contains("密钥库")
+    {
+        FailureReason::Storage
+    } else {
+        FailureReason::Unknown
+    }
+}
+
 #[tauri::command]
 pub async fn import_passwords(
     window: tauri::WebviewWindow,
     state: State<'_, DesktopState>,
 ) -> Result<Option<Counts>, String> {
-    if window.label() != "main" {
-        return Err("仅限主窗口".into());
-    }
-    drop(active(&state)?);
-    let Some(path) = FileDialog::new()
-        .set_title("选择 Chrome 或 Apple 密码导出的 CSV")
-        .add_filter("CSV", &["csv"])
-        .pick_file()
-    else {
-        return Ok(None);
-    };
-    if !path.is_file() {
-        return Err(FORMAT.into());
-    }
-    let mut bytes = Zeroizing::new(Vec::new());
-    std::fs::File::open(path)
-        .and_then(|file| file.take(LIMIT + 1).read_to_end(&mut bytes))
-        .map_err(|_| "无法读取密码文件")?;
-    if bytes.len() as u64 > LIMIT {
-        return Err("请选择不超过 16 MB 的密码文件".into());
-    }
-    let (logins, invalid) = parse_csv(&bytes)?;
-    drop(bytes);
-    let rows: Vec<_> = logins.iter().map(Login::row).collect();
-    let store = vault()?;
-    let pending = {
+    let outcome = (|| -> Result<Option<Counts>, String> {
+        if window.label() != "main" {
+            return Err("仅限主窗口".into());
+        }
+        drop(active(&state)?);
+        let Some(path) = FileDialog::new()
+            .set_title("选择 Chrome 或 Apple 密码导出的 CSV")
+            .add_filter("CSV", &["csv"])
+            .pick_file()
+        else {
+            return Ok(None);
+        };
+        if !path.is_file() {
+            return Err(FORMAT.into());
+        }
+        let mut bytes = Zeroizing::new(Vec::new());
+        std::fs::File::open(path)
+            .and_then(|file| file.take(LIMIT + 1).read_to_end(&mut bytes))
+            .map_err(|_| "无法读取密码文件")?;
+        if bytes.len() as u64 > LIMIT {
+            return Err("请选择不超过 16 MB 的密码文件".into());
+        }
+        let (logins, invalid) = parse_csv(&bytes)?;
+        drop(bytes);
+        let rows: Vec<_> = logins.iter().map(Login::row).collect();
+        let store = vault()?;
+        let pending = {
+            let _session = active(&state)?;
+            store.load_meta().map_err(|_| STORE_ERROR)?;
+            store.new_passwords(&rows).map_err(|_| STORE_ERROR)?
+        };
+        let mut counts = Counts {
+            imported: 0,
+            skipped: rows.len() - pending.len(),
+            invalid,
+        };
+        if pending.is_empty() {
+            return Ok(Some(counts));
+        }
+        let confirmed = MessageDialog::new().set_title("导入网站密码")
+            .set_description(format!(
+                "新增 {} 条，跳过重复 {} 条、无效 {} 条。同一网站和账号只保留首条，已有密码不变。\n\n密码加密保存。域名和账号以明文保存在 Ky 元数据中，能读取密码库文件的人可见，启用同步后也可能一起同步。备注和验证码不导入。\n\n导入后请删除明文 CSV 文件并清空废纸篓。",
+                pending.len(), counts.skipped, invalid))
+            .set_buttons(MessageButtons::OkCancelCustom("导入".into(),"取消".into())).show();
+        if confirmed != MessageDialogResult::Custom("导入".into())
+            && confirmed != MessageDialogResult::Ok
+        {
+            return Ok(None);
+        }
         let _session = active(&state)?;
-        store.load_meta().map_err(|_| STORE_ERROR)?;
-        store.new_passwords(&rows).map_err(|_| STORE_ERROR)?
-    };
-    let mut counts = Counts {
-        imported: 0,
-        skipped: rows.len() - pending.len(),
-        invalid,
-    };
-    if pending.is_empty() {
-        return Ok(Some(counts));
+        counts.imported = store.import_passwords(&pending).map_err(|_| STORE_ERROR)?;
+        counts.skipped = rows.len() - counts.imported;
+        Ok(Some(counts))
+    })();
+    match &outcome {
+        Ok(Some(_)) => state.record_feature_used(Feature::PasswordImport),
+        Ok(None) => {}
+        Err(err) => {
+            state.record_feature_failed(Feature::PasswordImport, classify_import_error(err))
+        }
     }
-    let confirmed = MessageDialog::new().set_title("导入网站密码")
-        .set_description(format!(
-            "新增 {} 条，跳过重复 {} 条、无效 {} 条。同一网站和账号只保留首条，已有密码不变。\n\n密码加密保存。域名和账号以明文保存在 Ky 元数据中，能读取密码库文件的人可见，启用同步后也可能一起同步。备注和验证码不导入。\n\n导入后请删除明文 CSV 文件并清空废纸篓。",
-            pending.len(), counts.skipped, invalid))
-        .set_buttons(MessageButtons::OkCancelCustom("导入".into(),"取消".into())).show();
-    if confirmed != MessageDialogResult::Custom("导入".into())
-        && confirmed != MessageDialogResult::Ok
-    {
-        return Ok(None);
-    }
-    let _session = active(&state)?;
-    counts.imported = store.import_passwords(&pending).map_err(|_| STORE_ERROR)?;
-    counts.skipped = rows.len() - counts.imported;
-    Ok(Some(counts))
+    outcome
 }
 
 #[cfg(test)]
